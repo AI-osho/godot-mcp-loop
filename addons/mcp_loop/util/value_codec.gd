@@ -306,21 +306,49 @@ static func _decode_new_resource(spec: Dictionary, depth: int) -> Dictionary:
 	if typeof(props) != TYPE_DICTIONARY:
 		return _fail("\"properties\" of a new resource must be an object.")
 	var res: Resource = ClassDB.instantiate(cls)
+	# Some properties exist only after others are set (a ShaderMaterial's shader_parameter/*
+	# appear once its shader is set), so apply in rounds until nothing more can be placed.
+	var pending: Array = props.keys()
+	while not pending.is_empty():
+		var info := settable_properties(res)
+		var later: Array = []
+		for key in pending:
+			var prop := str(key)
+			if prop == "script" or prop == "resource_path":
+				return _fail("%s has no settable property '%s'." % [cls, prop])
+			if not info.has(prop):
+				later.append(key)
+				continue
+			var d := decode(props[key], info[prop].type, depth + 1)
+			if not d.ok:
+				return _fail("%s.%s: %s" % [cls, prop, d.error])
+			if not matches_resource_hint(d.value, info[prop]):
+				return _fail("%s.%s expects %s." % [cls, prop, info[prop].hint_string])
+			res.set(prop, d.value)
+		if later.size() == pending.size():
+			return _fail("%s has no settable property '%s'.%s" % [cls, str(later[0]), dependent_hint(res, str(later[0]))])
+		pending = later
+	return _ok(res)
+
+
+## Properties of `obj` that can be stored or edited, by name.
+static func settable_properties(obj: Object) -> Dictionary:
 	var info := {}
-	for p in res.get_property_list():
+	for p in obj.get_property_list():
 		if p.usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR):
 			info[p.name] = p
-	for key in props:
-		var prop := str(key)
-		if not info.has(prop) or prop == "script" or prop == "resource_path":
-			return _fail("%s has no settable property '%s'." % [cls, prop])
-		var d := decode(props[key], info[prop].type, depth + 1)
-		if not d.ok:
-			return _fail("%s.%s: %s" % [cls, prop, d.error])
-		if not matches_resource_hint(d.value, info[prop]):
-			return _fail("%s.%s expects %s." % [cls, prop, info[prop].hint_string])
-		res.set(prop, d.value)
-	return _ok(res)
+	return info
+
+
+## Explains properties that only exist once something else is set.
+static func dependent_hint(obj: Object, prop: String) -> String:
+	if prop.begins_with("shader_parameter/") and obj is ShaderMaterial:
+		var shader: Shader = (obj as ShaderMaterial).shader
+		if shader == null:
+			return " shader_parameter/* exist once \"shader\" is set; give \"shader\" in the same object."
+		var names: Array = shader.get_shader_uniform_list().map(func(u: Dictionary) -> String: return "shader_parameter/" + str(u.name))
+		return " The shader declares no such uniform (it has: %s)." % (", ".join(names) if not names.is_empty() else "none")
+	return ""
 
 
 ## True unless `value` is a resource that doesn't fit the property's resource type hint.

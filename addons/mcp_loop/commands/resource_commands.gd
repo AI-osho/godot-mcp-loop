@@ -79,19 +79,37 @@ func _apply_properties(res: Resource, props: Variant) -> Dictionary:
 	for key in props:
 		if String(key).split(":")[0] in REFUSED_PROPERTIES:
 			return {"ok": false, "error": Protocol.err(Protocol.INVALID_PARAMS, "'%s' is not a data property; the type is chosen with 'type' and the file with 'path'." % key)}
-	var decoded: Dictionary = ctx.decode_properties(res, props)
-	if not decoded.ok:
-		return {"ok": false, "error": Protocol.err(Protocol.INVALID_PARAMS, "Invalid properties: " + " ".join(decoded.errors),
-			"Nothing was written. resource_edit action get shows current values; class_info lists a class's properties.")}
-	var merge_errors: Array = []
-	var values: Dictionary = ctx.merge_indexed(res, decoded.values, merge_errors)
-	if not merge_errors.is_empty():
-		return {"ok": false, "error": ctx.invalid_properties(merge_errors)}
+	# Some properties exist only after others are set (a ShaderMaterial's shader_parameter/*
+	# appear once its shader is set), so apply in rounds; `res` is a private copy until saved.
+	var pending: Dictionary = props
 	var changes := {}
-	for k in decoded.values:
-		changes[k] = {"before": Codec.encode(res.get_indexed(NodePath(k)))}
-	for base in values:
-		res.set(base, values[base])
+	while not pending.is_empty():
+		var ready := {}
+		var later := {}
+		for key in pending:
+			if ctx._find_property(res, String(key).split(":")[0]).is_empty():
+				later[key] = pending[key]
+			else:
+				ready[key] = pending[key]
+		var hint := ""
+		if ready.is_empty():
+			# Nothing more can be placed: let the decoder name the unknown properties.
+			ready = later
+			later = {}
+			hint = Codec.dependent_hint(res, String(ready.keys()[0]))
+		var decoded: Dictionary = ctx.decode_properties(res, ready)
+		if not decoded.ok:
+			return {"ok": false, "error": Protocol.err(Protocol.INVALID_PARAMS, "Invalid properties: " + " ".join(decoded.errors) + hint,
+				"Nothing was written. resource_edit action get shows current values; class_info lists a class's properties.")}
+		var merge_errors: Array = []
+		var values: Dictionary = ctx.merge_indexed(res, decoded.values, merge_errors)
+		if not merge_errors.is_empty():
+			return {"ok": false, "error": ctx.invalid_properties(merge_errors)}
+		for k in decoded.values:
+			changes[k] = {"before": Codec.encode(res.get_indexed(NodePath(k)))}
+		for base in values:
+			res.set(base, values[base])
+		pending = later
 	for k in changes:
 		changes[k]["after"] = Codec.encode(res.get_indexed(NodePath(k)))
 	return {"ok": true, "changes": changes}

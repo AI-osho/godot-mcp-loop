@@ -225,6 +225,32 @@ func test_decode_new_rejects_bad_property_value() -> void:
 	assert_false(Codec.decode({"new": "RectangleShape2D", "properties": {"size": "big"}}, TYPE_OBJECT).ok)
 
 
+const TINT_SHADER := "shader_type canvas_item;\nuniform vec4 tint : source_color = vec4(1.0);\nuniform float amount = 0.5;\n"
+
+
+func test_decode_new_sets_properties_that_appear_after_others() -> void:
+	# shader_parameter/* exist only once the shader is set; the object's key order must not matter.
+	var r: Dictionary = Codec.decode({"new": "ShaderMaterial", "properties": {
+		"shader_parameter/tint": "#ff0000",
+		"shader_parameter/amount": "0.25",
+		"shader": {"new": "Shader", "properties": {"code": TINT_SHADER}}}}, TYPE_OBJECT)
+	assert_true(r.ok, str(r.get("error", "")))
+	assert_eq(r.value.get_shader_parameter("tint"), Color(1, 0, 0))
+	assert_true(absf(float(r.value.get_shader_parameter("amount")) - 0.25) <= 0.0001, "%s" % [float(r.value.get_shader_parameter("amount"))])
+
+
+func test_decode_new_names_a_dependent_property_that_never_appears() -> void:
+	var r: Dictionary = Codec.decode({"new": "ShaderMaterial", "properties": {
+		"shader_parameter/glow": 1.0,
+		"shader": {"new": "Shader", "properties": {"code": TINT_SHADER}}}}, TYPE_OBJECT)
+	assert_false(r.ok)
+	assert_string_contains(r.error, "shader_parameter/glow")
+	assert_string_contains(r.error, "uniform")
+	var no_shader: Dictionary = Codec.decode({"new": "ShaderMaterial", "properties": {"shader_parameter/tint": "red"}}, TYPE_OBJECT)
+	assert_false(no_shader.ok)
+	assert_string_contains(no_shader.error, "shader")
+
+
 func test_encode_embedded_resource_as_new_with_changed_properties() -> void:
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(32, 48)

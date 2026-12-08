@@ -1,6 +1,6 @@
 {
   "name": "godot-mcp-loop",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Edit, run, inspect and test Godot 4 projects through MCP.",
   "author": {
     "name": "OSHO",
@@ -24,7 +24,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "godot-mcp-loop@0.14.0",
+        "godot-mcp-loop@0.15.0",
         "--project",
         "${user_config.project_path}"
       ]

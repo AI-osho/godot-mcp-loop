@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-08
+
+Two gaps reported by the real-agent trial of 0.14.0. Still 56 MCP tools; existing calls behave as before.
+
+### Added
+- `game_ray` casts 2D rays: `[x, y]` points query the 2D physics world (pixels, y down), `exclude` takes a
+  CollisionObject2D, and a TileMapLayer hit also returns the tile `cell` (computed from the hit point, so scaled layers
+  and physics quadrants report the right cell). Mixed 2D/3D points are refused.
+
+### Fixed
+- An inline `{"new": …, "properties": {…}}` resource (node_set, node_add, nested values) and `resource_edit`
+  create/set now accept properties that exist only after another one is set, in any order — e.g. a ShaderMaterial's
+  `shader_parameter/*` together with its `shader`. Before, they were refused unless set afterwards through an indexed
+  path. A uniform the shader does not declare is still refused, with the declared names in the message.
+
 ## [0.14.0] - 2026-12-08
 
 Four authoring tools for work that agents otherwise do by hand-editing .tscn/.tres text: animations, tile maps,

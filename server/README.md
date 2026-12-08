@@ -14,16 +14,16 @@ Full documentation: <https://github.com/AI-osho/godot-mcp-loop>
 [Samples](https://github.com/AI-osho/godot-mcp-loop/blob/main/docs/samples.md) ·
 [Sample upgrades](https://github.com/AI-osho/godot-mcp-loop/blob/main/docs/sample-upgrades.md).
 
-Current **0.14.0** exposes **56** MCP tools, adding animation_edit, tilemap_edit, shader_edit and resource_edit, and six showcased standalone games.
-The minimal platformer remains an internal compatibility/test fixture. Previous 0.13.0 has 52 tools (0.12.0 had 49).
+Current **0.15.0** exposes **56** MCP tools (2D rays in game_ray; dependent properties in inline resources) and six showcased standalone games.
+The minimal platformer remains an internal compatibility/test fixture. Previous 0.14.0 has 56 tools, adding animation_edit, tilemap_edit, shader_edit and resource_edit (0.13.0 had 52).
 Games run without the addon. Artwork tools have been public since 0.10.0; doctor is a static CLI since 0.11.0.
 
 ## Connect an existing project
 
-1. Select the distribution. For public 0.14.0, install the addon with:
+1. Select the distribution. For public 0.15.0, install the addon with:
 
    ```sh
-   npx -y godot-mcp-loop@0.14.0 install-addon /ABS/my-game --skill
+   npx -y godot-mcp-loop@0.15.0 install-addon /ABS/my-game --skill
    ```
 
    For a source build, run `npm ci` and `npm run build` inside `server/`, then use:
@@ -57,7 +57,7 @@ Games run without the addon. Artwork tools have been public since 0.10.0; doctor
 `godot-mcp-loop doctor <project> [--json] [--artwork]` checks static setup without changing the project,
 launching an editor, connecting to the bridge or installing dependencies. Python/Pillow is checked only when
 requested. An `ok` result does not certify runtime or full addon integrity; runtime always remains unchecked.
-Run `npx -y godot-mcp-loop@0.14.0 doctor /ABS/my-game --json` (add `--artwork` for Python/Pillow checks).
+Run `npx -y godot-mcp-loop@0.15.0 doctor /ABS/my-game --json` (add `--artwork` for Python/Pillow checks).
 Doctor is a standalone CLI command, not an additional MCP tool or a server registration command.
 [Doctor guide](https://github.com/AI-osho/godot-mcp-loop/blob/main/docs/doctor.md).
 

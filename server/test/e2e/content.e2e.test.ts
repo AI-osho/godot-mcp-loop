@@ -105,6 +105,21 @@ describe("e2e: animation, tilemap, shader and resource tools", () => {
       expect(tscn).not.toContain("material_override");
     });
 
+    it("builds an inline ShaderMaterial whose uniform values come before the shader", async () => {
+      await ok("scene_open", { path: "res://fx/fx_scene.tscn" });
+      await ok("node_add", { type: "Sprite2D", name: "Inline" });
+      // shader_parameter/* exist only once the shader is set; the key order must not matter.
+      const r = await ok("node_set", { path: "Inline", properties: { material: { new: "ShaderMaterial", properties: {
+        "shader_parameter/amount": 0.125, "shader_parameter/tint": "#00ff00", shader: { res: "res://fx/wave.gdshader" } } } } });
+      expect(r.changes.material.after.properties["shader_parameter/amount"]).toBe(0.125);
+      const bad = await fails("node_set", { path: "Inline", properties: { material: { new: "ShaderMaterial", properties: {
+        "shader_parameter/glow": 1, shader: { res: "res://fx/wave.gdshader" } } } } });
+      expect(bad).toContain("shader_parameter/glow");
+      expect(bad).toContain("shader_parameter/amount");
+      await ok("scene_save");
+      expect(read("fx/fx_scene.tscn")).toContain("shader_parameter/amount = 0.125");
+    });
+
     it("undoes a shader write", async () => {
       await ok("shader_edit", { action: "write", path: "res://fx/tmp.gdshader", content: SPATIAL });
       expect(existsSync(file("fx/tmp.gdshader"))).toBe(true);
@@ -131,6 +146,16 @@ describe("e2e: animation, tilemap, shader and resource tools", () => {
       expect(after).toContain("metallic = 0.5");
       await ok("edit_undo");
       expect(read("mats/hot.tres")).toBe(text);
+    });
+
+    it("creates a ShaderMaterial file with uniform values in one call", async () => {
+      const r = await ok("resource_edit", { action: "create", path: "res://mats/wave.tres", type: "ShaderMaterial",
+        properties: { "shader_parameter/amount": 0.3, shader: { res: "res://fx/wave.gdshader" } } });
+      expect(r.properties["shader_parameter/amount"]).toBeCloseTo(0.3, 5);
+      expect(read("mats/wave.tres")).toContain("shader_parameter/amount = 0.3");
+      expect(await fails("resource_edit", { action: "create", path: "res://mats/wave2.tres", type: "ShaderMaterial",
+        properties: { "shader_parameter/amount": 0.3 } })).toContain("give \"shader\" in the same");
+      expect(existsSync(file("mats/wave2.tres"))).toBe(false);
     });
 
     it("creates a project class_name data resource without running its code", async () => {
@@ -261,6 +286,27 @@ describe("e2e: animation, tilemap, shader and resource tools", () => {
       expect(tscn).toContain('type="TileSetAtlasSource"');
       expect(tscn).toContain("tile_map_data = PackedByteArray(");
       expect(tscn).toContain("physics_layer_0");
+    });
+
+    it("casts a 2D game_ray onto the painted tiles of the running scene", async () => {
+      await ok("game_run", { scene: "res://tiles/level.tscn" });
+      try {
+        // Tile collision bodies are built on the game's first frames.
+        let hit: any = null;
+        for (let i = 0; i < 20 && !hit?.hit; i++) {
+          hit = await ok("game_ray", { from: [3, -10], to: [3, 20] });
+          if (!hit.hit) await new Promise((r) => setTimeout(r, 100));
+        }
+        expect(hit).toMatchObject({ hit: true, dimension: 2, collider_type: "TileMapLayer", cell: [1, 0] });
+        expect(hit.collider).toMatch(/\/Ground$/);
+        expect(hit.position[1]).toBeCloseTo(0, 3);
+        expect(hit.normal).toEqual([0, -1]);
+        const miss = await ok("game_ray", { from: [30, -10], to: [30, 20] });
+        expect(miss.hit).toBe(false);
+        expect(await fails("game_ray", { from: [0, 0], to: [0, 1, 2] })).toContain("both be 2D points");
+      } finally {
+        await ok("game_stop");
+      }
     });
   });
 });

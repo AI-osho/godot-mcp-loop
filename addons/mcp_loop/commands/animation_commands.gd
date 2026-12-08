@@ -159,7 +159,7 @@ func _get_animation(player: AnimationPlayer, p: Dictionary) -> Dictionary:
 		if count > MAX_LISTED_KEYS:
 			t["keys_total"] = count
 		tracks.append(t)
-	var out := {"name": full, "length": anim.length, "loop": _loop_name(anim.loop_mode), "step": anim.step, "tracks": tracks}
+	var out := {"name": full, "length": snappedf(anim.length, 0.0001), "loop": _loop_name(anim.loop_mode), "step": snappedf(anim.step, 0.0001), "tracks": tracks}
 	if anim.get_track_count() > MAX_LISTED_TRACKS:
 		out["tracks_total"] = anim.get_track_count()
 	return Protocol.ok(out)
@@ -265,7 +265,7 @@ func _change(root: Node, player: AnimationPlayer, action: String, p: Dictionary)
 			var bad := _apply_settings(copy, p)
 			if bad != "":
 				return Protocol.err(Protocol.INVALID_PARAMS, bad)
-			built = Protocol.ok({"length": copy.length, "loop": _loop_name(copy.loop_mode), "step": copy.step})
+			built = Protocol.ok({"length": snappedf(copy.length, 0.0001), "loop": _loop_name(copy.loop_mode), "step": snappedf(copy.step, 0.0001)})
 		"set_track":
 			built = _set_track(root, player, copy, p)
 		"remove_track":

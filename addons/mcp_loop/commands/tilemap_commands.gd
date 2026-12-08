@@ -124,6 +124,11 @@ func _info(layer: TileMapLayer) -> Dictionary:
 				var alts := atlas.get_alternative_tiles_count(coords)
 				if alts > 1:
 					entry["alternatives"] = alts
+				var data := atlas.get_tile_data(coords, 0)
+				for layer_i in ts.get_physics_layers_count():
+					if data.get_collision_polygons_count(layer_i) > 0:
+						entry["collision"] = true
+						break
 				tiles.append(entry)
 			s["tiles"] = tiles
 		sources.append(s)

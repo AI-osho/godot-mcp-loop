@@ -1020,3 +1020,103 @@ func test_perf_sample_skips_the_partial_first_frame() -> void:
 	assert_eq(r.ok, true, JSON.stringify(r))
 	assert_true(float(r.result.sample.frame_ms_min) >= 2.0, "min frame %s ms" % r.result.sample.frame_ms_min)
 
+
+# ---- game_ray in 2D ----
+
+func _floor_2d(y: float) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.name = "Floor"
+	body.position = Vector2(0, y)
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(400, 20)
+	shape.shape = rect
+	body.add_child(shape)
+	_scene.add_child(body)
+	return body
+
+
+func test_ray_2d_hits_a_static_body() -> void:
+	_setup()
+	_floor_2d(100)
+	await _scene.get_tree().physics_frame
+	await _scene.get_tree().physics_frame
+	var r: Dictionary = await _cmds.handle("ray", {"from": [0, 0], "to": [0, 300]})
+	assert_eq(r.ok, true, JSON.stringify(r))
+	assert_eq(r.result.hit, true, JSON.stringify(r))
+	assert_eq(r.result.dimension, 2)
+	assert_true(absf(float(r.result.position[1]) - 90.0) <= 0.01, "%s" % [float(r.result.position[1])])
+	assert_eq(r.result.position.size(), 2)
+	assert_true(absf(float(r.result.normal[1]) - -1.0) <= 0.001, "%s" % [float(r.result.normal[1])])
+	assert_true(absf(float(r.result.distance) - 90.0) <= 0.01, "%s" % [float(r.result.distance)])
+	assert_eq(r.result.collider, "/root/Main/Floor")
+	assert_eq(r.result.collider_type, "StaticBody2D")
+	var miss: Dictionary = await _cmds.handle("ray", {"from": [500, 0], "to": [500, 300]})
+	assert_eq(miss.result.hit, false, JSON.stringify(miss))
+	assert_eq(miss.result.from, [500.0, 0.0])
+
+
+func test_ray_2d_excludes_a_body_and_filters_by_mask() -> void:
+	_setup()
+	var body := _floor_2d(100)
+	await _scene.get_tree().physics_frame
+	await _scene.get_tree().physics_frame
+	var r: Dictionary = await _cmds.handle("ray", {"from": [0, 0], "to": [0, 300], "exclude": "Floor"})
+	assert_eq(r.result.hit, false, JSON.stringify(r))
+	var masked: Dictionary = await _cmds.handle("ray", {"from": [0, 0], "to": [0, 300], "collision_mask": 2})
+	assert_eq(masked.result.hit, false, JSON.stringify(masked))
+	body.collision_layer = 2
+	await _scene.get_tree().physics_frame
+	var layer2: Dictionary = await _cmds.handle("ray", {"from": [0, 0], "to": [0, 300], "collision_mask": 2})
+	assert_eq(layer2.result.hit, true, JSON.stringify(layer2))
+
+
+func test_ray_2d_reports_the_tile_cell() -> void:
+	_setup()
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	ts.add_physics_layer()
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = ImageTexture.create_from_image(img)
+	atlas.texture_region_size = Vector2i(16, 16)
+	atlas.create_tile(Vector2i.ZERO)
+	ts.add_source(atlas, 0)
+	var data := atlas.get_tile_data(Vector2i.ZERO, 0)
+	data.add_collision_polygon(0)
+	data.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)]))
+	var layer := TileMapLayer.new()
+	layer.name = "Ground"
+	layer.tile_set = ts
+	_scene.add_child(layer)
+	for x in 4:
+		layer.set_cell(Vector2i(x, 5), 0, Vector2i.ZERO)
+	await _scene.get_tree().process_frame
+	await _scene.get_tree().physics_frame
+	await _scene.get_tree().physics_frame
+	var r: Dictionary = await _cmds.handle("ray", {"from": [40, 0], "to": [40, 200]})
+	assert_eq(r.result.hit, true, JSON.stringify(r))
+	assert_eq(r.result.collider, "/root/Main/Ground")
+	assert_eq(r.result.cell, [2, 5])
+	assert_true(absf(float(r.result.position[1]) - 80.0) <= 0.01, "%s" % [float(r.result.position[1])])
+	# A scaled layer (pixel-art zoom) still reports the cell, not the physics quadrant.
+	layer.scale = Vector2(2, 2)
+	await _scene.get_tree().process_frame
+	await _scene.get_tree().physics_frame
+	await _scene.get_tree().physics_frame
+	var scaled: Dictionary = await _cmds.handle("ray", {"from": "[88, 0]", "to": [88, 400]})
+	assert_eq(scaled.ok, true, JSON.stringify(scaled))
+	assert_eq(scaled.result.hit, true, JSON.stringify(scaled))
+	assert_eq(scaled.result.cell, [2, 5], JSON.stringify(scaled))
+	assert_true(absf(float(scaled.result.position[1]) - 160.0) <= 0.01, JSON.stringify(scaled))
+
+
+func test_ray_rejects_mixed_dimensions_and_wrong_exclude() -> void:
+	_setup()
+	var mixed: Dictionary = await _cmds.handle("ray", {"from": [0, 0], "to": [0, 1, 2]})
+	assert_error_code(mixed, Protocol.INVALID_PARAMS)
+	assert_string_contains(mixed.error.message, "2D")
+	var wrong: Dictionary = await _cmds.handle("ray", {"from": [0, 0], "to": [0, 10], "exclude": "Player"})
+	assert_error_code(wrong, Protocol.INVALID_PARAMS)
+	assert_string_contains(wrong.error.message, "CollisionObject2D")

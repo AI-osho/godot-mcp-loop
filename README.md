@@ -78,8 +78,8 @@ MCP client → stdio server → authenticated loopback WebSocket → Godot edito
 
 | Distribution | Tools and availability |
 |---|---|
-| Current **0.14.0** | **56** MCP tools: adds `animation_edit` (AnimationPlayer tracks and keys), `tilemap_edit` (TileSet from a PNG, painting and terrains), `shader_edit` (compile-checked shaders applied as materials) and `resource_edit` (.tres materials, themes and data resources); six showcased games and a retained internal compatibility fixture |
-| Previous **0.13.0** | **52** tools; `class_info`, `signal_connect` and `game_perf` since 0.13.0; `node_add_tree` since 0.12.0 (49 tools); static doctor CLI since 0.11.0; artwork tools since **0.10.0** |
+| Current **0.15.0** | **56** MCP tools: `game_ray` also casts 2D rays and names the tile cell it hits; an inline `{"new": …}` resource accepts properties that appear only after another is set (a ShaderMaterial's uniforms with its shader); six showcased games and a retained internal compatibility fixture |
+| Previous **0.14.0** | **56** tools; `animation_edit`, `tilemap_edit`, `shader_edit` and `resource_edit` since 0.14.0; `class_info`, `signal_connect` and `game_perf` since 0.13.0 (52 tools); `node_add_tree` since 0.12.0 (49 tools); static doctor CLI since 0.11.0; artwork tools since **0.10.0** |
 
 Use the same selected distribution for the server and addon. Version labels alone do not prove equal contents;
 source checkouts can differ from published packages. `doctor` is a static CLI, not an MCP tool or runtime connection test.
@@ -88,7 +88,7 @@ source checkouts can differ from published packages. `doctor` is a static CLI, n
 ## Tools
 
 <details>
-<summary>All 56 tools in 0.14.0 (previous 0.13.0 has 52)</summary>
+<summary>All 56 tools in 0.15.0 (previous 0.14.0 has 56)</summary>
 
 | Area | Tools |
 |---|---|

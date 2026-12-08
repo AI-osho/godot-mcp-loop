@@ -3,7 +3,7 @@
 [日本語](samples.ja.md) · [Getting started](getting-started.md) · [Architecture](architecture.md)
 
 The current source showcases six games. They run as standalone Godot projects without the MCP addon or an AI account.
-These six games ship in **0.14.0** (unchanged since 0.12.0); see [distribution status](getting-started.md#distribution-status) for older versions.
+These six games ship in **0.15.0** (unchanged since 0.12.0); see [distribution status](getting-started.md#distribution-status) for older versions.
 
 ![Six native sample captures](images/samples-current.png)
 
@@ -26,7 +26,7 @@ These are actual native frames, not generated mockups. The RPG image is the prol
 From your working folder, select one of the six IDs above:
 
 ```sh
-npx -y godot-mcp-loop@0.14.0 sample shooter ./my-shooter
+npx -y godot-mcp-loop@0.15.0 sample shooter ./my-shooter
 godot --headless --path ./my-shooter --import
 godot --path ./my-shooter
 ```

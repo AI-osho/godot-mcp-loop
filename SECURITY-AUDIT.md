@@ -1,4 +1,30 @@
-# Security audit — 0.14.0
+# Security audit — 0.15.0
+
+Date: 2026-12-08. A bounded assessment of what changed since 0.14.0. The 0.14.0 and earlier assessments below still
+apply to everything not listed here.
+
+## What changed since 0.14.0
+
+- `game_ray` with `[x, y]` points runs `PhysicsDirectSpaceState2D.intersect_ray` on the running game's main 2D world,
+  like the 3D query: read-only, no new message or permission. A TileMapLayer hit reads the cell under the hit point.
+- Inline `{"new": …}` resources and `resource_edit` apply properties in rounds so that properties appearing only after
+  another one is set (a ShaderMaterial's `shader_parameter/*`) are accepted. Every round uses the same type decoding,
+  resource-type hints and refusals (`script`, `resource_path`, Script classes) as before; a round that places nothing
+  ends with an error, so the work is bounded by the number of given properties. The values land on a newly created
+  inline resource or on resource_edit's private copy, which is written only after every property succeeded. Setting a
+  shader compiles shader code only; no CPU code runs.
+
+## Evidence
+
+- Godot unit tests: inline ShaderMaterial with uniform values given before the shader; unknown uniforms named with the
+  declared ones; 2D ray hit/miss, exclude, collision mask, tile cell on a plain and a scaled TileMapLayer, mixed
+  dimensions and wrong exclude types refused.
+- Native end-to-end (`content.e2e.test.ts`): node_set with an inline ShaderMaterial saved with the scene, resource_edit
+  creating a ShaderMaterial `.tres` in one call (nothing written on refusal), and `game_ray` onto painted tiles in a
+  running game.
+
+## Historical record: 0.14.0 assessment (unchanged)
+
 
 Date: 2026-12-08. A bounded assessment of what changed since 0.13.0. The 0.13.0 and 0.12.0 assessments below still
 apply to everything not listed here.

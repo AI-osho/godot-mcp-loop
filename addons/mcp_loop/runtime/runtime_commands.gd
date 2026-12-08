@@ -995,8 +995,14 @@ func _in_view(p: Dictionary) -> Dictionary:
 
 
 ## Casts a ray between two world-space points. A child RayCast3D rotates with its
-## body (the 3D trial's jump bug); this one is always in world axes.
+## body (the 3D trial's jump bug); this one is always in world axes. Two-number
+## points cast in the 2D physics world.
 func _ray(p: Dictionary) -> Dictionary:
+	var dims := [_point_dimension(p.get("from")), _point_dimension(p.get("to"))]
+	if dims[0] != dims[1]:
+		return Protocol.err(Protocol.INVALID_PARAMS, "from and to must both be 2D points [x, y] or both 3D points [x, y, z].")
+	if dims[0] == 2:
+		return _ray_2d(p)
 	var from := Codec.decode(p.get("from"), TYPE_VECTOR3)
 	if not from.ok:
 		return Protocol.err(Protocol.INVALID_PARAMS, "from: " + from.error)
@@ -1029,6 +1035,61 @@ func _ray(p: Dictionary) -> Dictionary:
 	if collider is Node:
 		out["collider"] = str(collider.get_path())
 		out["collider_type"] = collider.get_class()
+	return Protocol.ok(out)
+
+
+## 2 for [x, y] (also as JSON text), 3 otherwise (the 3D decoder reports bad values).
+func _point_dimension(v: Variant) -> int:
+	if typeof(v) == TYPE_ARRAY and (v as Array).size() == 2:
+		return 2
+	if typeof(v) == TYPE_STRING:
+		var s := String(v).strip_edges()
+		var json := JSON.new()
+		if json.parse(s) == OK and typeof(json.data) == TYPE_ARRAY and (json.data as Array).size() == 2:
+			return 2
+	if typeof(v) == TYPE_VECTOR2 or typeof(v) == TYPE_VECTOR2I:
+		return 2
+	return 3
+
+
+func _ray_2d(p: Dictionary) -> Dictionary:
+	var from := Codec.decode(p.get("from"), TYPE_VECTOR2)
+	if not from.ok:
+		return Protocol.err(Protocol.INVALID_PARAMS, "from: " + from.error)
+	var to := Codec.decode(p.get("to"), TYPE_VECTOR2)
+	if not to.ok:
+		return Protocol.err(Protocol.INVALID_PARAMS, "to: " + to.error)
+	var mask := int(p.get("collision_mask", 0xFFFFFFFF))
+	var exclude: Array[RID] = []
+	if p.get("exclude") != null:
+		var ex := _resolve(String(p.get("exclude")))
+		if ex == null:
+			return _not_found(String(p.get("exclude")))
+		if not (ex is CollisionObject2D):
+			return Protocol.err(Protocol.INVALID_PARAMS, "%s is not a CollisionObject2D, so it cannot be excluded." % p.get("exclude"))
+		exclude.append((ex as CollisionObject2D).get_rid())
+	var query := PhysicsRayQueryParameters2D.create(from.value, to.value, mask, exclude)
+	query.collide_with_areas = p.get("collide_with_areas", false) == true
+	query.collide_with_bodies = p.get("collide_with_bodies", true) == true
+	var hit := _tree.root.world_2d.direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return Protocol.ok({"hit": false, "dimension": 2, "from": [from.value.x, from.value.y], "to": [to.value.x, to.value.y]})
+	var at: Vector2 = hit.position
+	var normal: Vector2 = hit.normal
+	var out := {
+		"hit": true, "dimension": 2, "position": [at.x, at.y], "normal": [normal.x, normal.y],
+		"distance": (from.value as Vector2).distance_to(at),
+	}
+	var collider: Variant = hit.get("collider")
+	if collider is Node:
+		out["collider"] = str(collider.get_path())
+		out["collider_type"] = collider.get_class()
+	if collider is TileMapLayer:
+		# The body RID maps to a physics quadrant, not a cell: step just inside the surface.
+		var layer := collider as TileMapLayer
+		var cell := layer.local_to_map(layer.to_local(at - normal * 0.01))
+		if layer.get_cell_source_id(cell) != -1:
+			out["cell"] = [cell.x, cell.y]
 	return Protocol.ok(out)
 
 

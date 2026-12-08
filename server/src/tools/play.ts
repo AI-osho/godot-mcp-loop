@@ -111,13 +111,16 @@ export const PLAY_TOOLS: ForwardToolDef[] = [
     method: "game.ray",
     title: "Cast a ray in the running game",
     description:
-      "Cast a ray between two world-space points and return the hit position, normal, distance and collider (or hit: false). World axes do not follow a body's rotation, unlike a child RayCast3D.",
+      "Cast a ray between two world-space points and return the hit position, normal, distance and collider (or hit: false). " +
+      "Two-number points [x, y] cast in the 2D physics world (pixels, y down) and a TileMapLayer hit also returns the tile `cell`; " +
+      "three-number points cast in 3D. World axes do not follow a body's rotation, unlike a child RayCast2D/3D. " +
+      "Only the main viewport's world is searched (not SubViewports).",
     input: {
-      from: JsonValue.describe("World start point [x, y, z]."),
-      to: JsonValue.describe("World end point [x, y, z]."),
-      exclude: z.string().optional().describe("CollisionObject3D to ignore (e.g. the body casting the ray)."),
+      from: JsonValue.describe("World start point: [x, y] in 2D or [x, y, z] in 3D."),
+      to: JsonValue.describe("World end point, same dimension as from."),
+      exclude: z.string().optional().describe("CollisionObject2D/3D to ignore (e.g. the body casting the ray)."),
       collision_mask: z.number().int().min(0).max(0xffffffff).optional().describe("Physics layers to hit (default all)."),
-      collide_with_areas: z.boolean().optional().describe("Include Area3D (default false)."),
+      collide_with_areas: z.boolean().optional().describe("Include Area2D/Area3D (default false)."),
       collide_with_bodies: z.boolean().optional().describe("Include bodies (default true)."),
     },
     readOnly: true,

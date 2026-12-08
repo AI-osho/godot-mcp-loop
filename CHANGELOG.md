@@ -12,7 +12,8 @@ Two gaps reported by the real-agent trial of 0.14.0. Still 56 MCP tools; existin
 ### Added
 - `game_ray` casts 2D rays: `[x, y]` points query the 2D physics world (pixels, y down), `exclude` takes a
   CollisionObject2D, and a TileMapLayer hit also returns the tile `cell` (computed from the hit point, so scaled layers
-  and physics quadrants report the right cell). Mixed 2D/3D points are refused.
+  and physics quadrants report the right cell). Mixed 2D/3D points are refused. Hit positions, normals and distances
+  (2D and 3D) are rounded to 0.0001, so a floor at y = 160 reads 160 instead of float32's 159.99998.
 
 ### Fixed
 - An inline `{"new": …, "properties": {…}}` resource (node_set, node_add, nested values) and `resource_edit`

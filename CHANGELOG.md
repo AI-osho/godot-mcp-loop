@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `game_perf` sampling starts on a frame boundary: a request handled during a physics step no longer records a
+  partial ~0.02 ms first frame that skewed min/avg/fps_avg (#68).
+
+### Changed
+- `game_perf` samples also report `draw_calls_avg` and `draw_calls_max` over the sampled frames, and the description
+  explains that the snapshot's draw calls describe one frame (0 when nothing visible was drawn, as in #68's blinking
+  scene) and that `fps` covers the last second (#68).
+
 ## [0.13.0] - 2026-12-08
 
 Three tools that answer questions agents otherwise guess at: the real engine API, saved signal wiring and runtime

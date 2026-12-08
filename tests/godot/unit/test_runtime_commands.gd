@@ -999,4 +999,24 @@ func test_perf_snapshot_and_sample() -> void:
 	r = await _cmds.handle("perf", {"frames": 3})
 	assert_eq(r.result.sample.frames, 3)
 	assert_true(float(r.result.sample.frame_ms_max) >= float(r.result.sample.frame_ms_min))
+	# A single frame's draw calls can be 0 when nothing visible was drawn in it (#68): the sample
+	# reports them over every sampled frame too.
+	assert_has(r.result.sample, "draw_calls_avg")
+	assert_true(int(r.result.sample.draw_calls_max) >= 0)
+
+
+func test_perf_sample_skips_the_partial_first_frame() -> void:
+	_setup()
+	# A command handled during a physics step used to time its first interval only up to the same
+	# iteration's process_frame and read ~0.02 ms (#68). Every sampled interval is now a whole frame.
+	await _scene.get_tree().physics_frame
+	# Headless iterations are unthrottled and some genuinely take ~0.03 ms; cap the rate so a
+	# partial interval is distinguishable from a real frame.
+	var old_max_fps := Engine.max_fps
+	Engine.max_fps = 100
+	await _scene.get_tree().physics_frame
+	var r: Dictionary = await _cmds.handle("perf", {"frames": 5})
+	Engine.max_fps = old_max_fps
+	assert_eq(r.ok, true, JSON.stringify(r))
+	assert_true(float(r.result.sample.frame_ms_min) >= 2.0, "min frame %s ms" % r.result.sample.frame_ms_min)
 

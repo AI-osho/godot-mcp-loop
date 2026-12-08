@@ -1104,16 +1104,27 @@ func _perf(p: Dictionary) -> Dictionary:
 	var frames := clampi(int(p.get("frames", 0)), 0, 600)
 	if frames > 0:
 		var times: Array = []
+		var draws: Array = []
+		# Align to a frame boundary first: a command can be handled in the middle of an iteration
+		# (e.g. during a physics step), and timing up to that iteration's process_frame would
+		# record a partial ~0.02 ms "frame".
+		await _tree.process_frame
 		var last := Time.get_ticks_usec()
 		for i in frames:
 			await _tree.process_frame
 			var now := Time.get_ticks_usec()
 			times.append((now - last) / 1000.0)
 			last = now
+			# Draw calls of the frame drawn before this one; a single frame can legitimately be 0
+			# when nothing visible was drawn, so report them over the whole sample too.
+			draws.append(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		times.sort()
 		var total := 0.0
 		for t: float in times:
 			total += t
+		var draw_total := 0
+		for d: int in draws:
+			draw_total += d
 		out["sample"] = {
 			"frames": frames,
 			"frame_ms_min": snappedf(times[0], 0.01),
@@ -1121,6 +1132,8 @@ func _perf(p: Dictionary) -> Dictionary:
 			"frame_ms_p95": snappedf(times[clampi(int(ceil(frames * 0.95)) - 1, 0, frames - 1)], 0.01),
 			"frame_ms_max": snappedf(times[frames - 1], 0.01),
 			"fps_avg": snappedf(1000.0 * frames / maxf(total, 0.001), 0.1),
+			"draw_calls_avg": snappedf(float(draw_total) / frames, 0.1),
+			"draw_calls_max": draws.max(),
 		}
 	return Protocol.ok(out)
 

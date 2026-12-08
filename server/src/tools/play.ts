@@ -138,8 +138,10 @@ export const PLAY_TOOLS: ForwardToolDef[] = [
     description:
       "Performance monitors of the running game: FPS, process/physics time, node/orphan/object counts, memory, draw calls, " +
       "active physics bodies and the game's own custom monitors. With frames: N it also measures the next N frame times " +
-      "(min/avg/p95/max ms and average FPS) — use it to compare before/after a change or to spot node leaks (orphan_nodes). " +
-      "Headless runs report 0 for rendering values.",
+      "(min/avg/p95/max ms, average FPS, average/max draw calls) — use it to compare before/after a change or to spot node " +
+      "leaks (orphan_nodes). draw_calls/primitives describe the last drawn frame only (0 when nothing visible was drawn " +
+      "in it, always 0 headless); fps is Godot's count over the last second and can read low right after start or while " +
+      "the window is hidden — prefer frames: N for a measured rate.",
     input: {
       frames: z.number().int().min(0).max(600).optional().describe("Frames to sample (0-600, default 0 = snapshot only)."),
     },

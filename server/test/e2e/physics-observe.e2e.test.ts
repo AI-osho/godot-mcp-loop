@@ -98,6 +98,8 @@ describe("e2e: 3D observation (in view, rays, contacts)", () => {
     const perf = await call("game_perf", { frames: 5 });
     expect(perf.nodes).toBeGreaterThan(0);
     expect(perf.sample.frames).toBe(5);
+    expect(perf.sample.draw_calls_avg).toBeGreaterThanOrEqual(0); // headless: 0, but reported (#68)
+    expect(perf.sample.frame_ms_min).toBeGreaterThan(0);
     expect(perf.physics_3d_active).toBeGreaterThanOrEqual(0);
     await call("game_stop");
   }, 60_000);

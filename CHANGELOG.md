@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-08
+
+Four authoring tools for work that agents otherwise do by hand-editing .tscn/.tres text: animations, tile maps,
+shaders and resource files. 56 MCP tools (0.13.0 had 52). Existing tools, samples and saved data are unchanged.
+
+### Added
+- `animation_edit`: list, read, create, update and delete AnimationPlayer animations; add or replace value tracks
+  (keys decoded by the animated property's type, discrete updates for ints/bools/resources) and method tracks
+  (method checked to exist); remove tracks. One undo step per change; animations stored in their own file or in an
+  instanced scene are refused.
+- `tilemap_edit`: TileMapLayer info, `setup` of a TileSet from an imported PNG grid (transparent cells skipped,
+  optional full-cell collision), reading, painting (cell lists or rect fills), erasing and terrain painting, all
+  validated against the TileSet first and undoable as one step.
+- `shader_edit`: write `.gdshader` files compiled by the editor's own compiler before anything is written (errors with
+  line numbers; works headless), check existing shaders, and apply a shader to a 2D/UI node or 3D mesh as a
+  ShaderMaterial with uniform values decoded by type.
+- `resource_edit`: create, read and change `.tres` files for engine Resource types or non-`@tool` project
+  `class_name` resources; serialized by Godot, uid kept, open scenes refreshed, undoable.
+
 ### Fixed
 - `game_perf` sampling starts on a frame boundary: a request handled during a physics step no longer records a
   partial ~0.02 ms first frame that skewed min/avg/fps_avg (#68).

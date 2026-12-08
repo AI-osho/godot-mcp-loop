@@ -1,6 +1,6 @@
 # Tools reference
 
-52 tools, available in 0.13.0: **plan → produce → inspect → edit → run → observe → judge**. Previous 0.12.0 exposes 49 (0.11.0: 48); class_info, signal_connect and game_perf were added in 0.13.0, node_add_tree in 0.12.0.
+56 tools, available in 0.14.0: **plan → produce → inspect → edit → run → observe → judge**. Previous 0.13.0 exposes 52 (0.12.0: 49); animation_edit, tilemap_edit, shader_edit and resource_edit were added in 0.14.0, class_info, signal_connect and game_perf in 0.13.0.
 
 Conventions
 
@@ -99,6 +99,15 @@ finishes; a concurrent `project_connect` returns `BUSY` rather than redirecting 
 | `script_write` | Write a `.gd` file. **Compiled first**; on errors nothing is written and every error is returned with its line. Returns a unified diff. A `class_name` declared here is added to the editor's global class list before the call returns (`class_name` in the result). Undoable. |
 | `script_edit` | Partial edit of an existing `.gd` by exact text replacement (`edits: [{old, new, replace_all?}]`, applied in order; `old` must match once unless `replace_all`). Compiled first like `script_write`; returns a diff. A new `class_name` is registered like in `script_write`. |
 | `script_attach` | Attach/detach a script on a node (checks the script's base class fits). |
+
+## Animation, tiles, shaders and resources (0.14.0, all undoable)
+
+| Tool | What it does |
+| --- | --- |
+| `animation_edit` | AnimationPlayer animations in the edited scene (`player` optional when there is one). `list`; `get {animation}` (tracks with keys, values encoded like `node_get`); `create {animation, length, loop: none/linear/pingpong, step, autoplay}`; `update`; `delete`; `set_track {animation, path, keys}` adds or replaces a value track — `path` is `"Node:property"` relative to the player's root node (usually its parent), `"Node:position:x"` animates one component, values use the property's type, ints/bools/resources default to discrete updates; `type: "method"` with keys `{time, method, args}` calls a function (checked to exist); `remove_track {animation, path}`. Key times must fit the length. Animations stored in their own file or in an instanced scene are refused. One undo step per change. |
+| `tilemap_edit` | A TileMapLayer (`layer` optional when there is one; legacy TileMap nodes get a conversion hint). `info` (TileSet sources, atlas tiles, terrain sets, physics layers, used cells/rect); `setup {texture, tile_size, collision, replace}` builds a TileSet from an imported PNG grid, skipping fully transparent cells, optionally with a full-cell collision square per tile; `get {rect}` (≤ 4096 cells listed); `set` with `cells: [{cell, atlas, source?, alt?}]` and/or `rect` + `atlas` (≤ 65536 cells), validated against the TileSet before anything changes; `erase` (cells or rect); `terrain {cells, terrain_set, terrain, mode: connect/path}` uses the TileSet's terrains. One undo step per call. |
+| `shader_edit` | `write {path, content or edits}` for `.gdshader` (and `.gdshaderinc`, written without compiling): compiled with the editor's own shader compiler first (also headless); on errors nothing is written and `line N: message` comes back. Returns mode and uniforms. `check {path}` compiles an existing file. `apply {node, path, params}` sets a ShaderMaterial on a CanvasItem (`material`) or GeometryInstance3D (`material_override`); the shader type must match; `params` are decoded by uniform type (textures as `{"res": …}`); without `path` only the params of the node's existing shader material change. |
+| `resource_edit` | `.tres` files. `create {path, type, properties}` for an engine Resource class (materials, Theme, StyleBox*, LabelSettings, Curve, Gradient, Environment …) or a project `class_name` that extends Resource (non-`@tool`; the editor's placeholder holds the values, no game code runs); Script, PackedScene and shader types are refused (they have their own tools), as are the `script`/`resource_path` properties. `get {path, properties?}` returns non-default values; `set {path, properties}` returns before/after and a diff and keeps the file's uid. Godot's ResourceSaver writes the text; scenes that use the file pick up the new values. |
 
 ## Files & assets (all undoable)
 

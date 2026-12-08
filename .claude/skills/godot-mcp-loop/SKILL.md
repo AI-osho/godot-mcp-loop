@@ -56,13 +56,13 @@ Use this optional path when the work needs original illustration rather than a q
   the user's acceptance of visual style, fun or sound. No automatic publication or sample-game changes.
 
 The packaged runtime is under `authoring/`; full recipes and limitations are in the repository's
-`docs/art-production.md` and `docs/art-production.ja.md`. They ship in 0.13.0 and were introduced in 0.10.0. Use
+`docs/art-production.md` and `docs/art-production.ja.md`. They ship in 0.14.0 and were introduced in 0.10.0. Use
 the same selected server/addon distribution and reconnect existing clients explicitly when needed.
 
 ## Editing
 
 For a new ordinary empty Node2D/Control scene, `node_add_tree` (since 0.12.0) can add one complete native
-subtree. Version 0.13.0 has 52 tools; previous 0.12.0 has 49. Check an engine API with `class_info` before writing code against it, wire scene signals with `signal_connect` (saved with the scene) and compare performance with `game_perf`. Use the same selected server/addon distribution, not a floating npm
+subtree. Version 0.14.0 has 56 tools; previous 0.13.0 has 52. Check an engine API with `class_info` before writing code against it, wire scene signals with `signal_connect` (saved with the scene) and compare performance with `game_perf`. Author animations with `animation_edit` (tracks and keys, not hand-written .tscn), tile levels with `tilemap_edit` (`setup` a TileSet from a PNG, then paint cells), shaders with `shader_edit` (compiled before writing; `apply` with uniform values) and `.tres` materials/themes/data with `resource_edit`. Use the same selected server/addon distribution, not a floating npm
 command. Create/open the explicit empty target first, preview, apply, and save with `scene_save` separately.
 
 ```json tool=node_add_tree

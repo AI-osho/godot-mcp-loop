@@ -78,8 +78,8 @@ MCP client → stdio server → authenticated loopback WebSocket → Godot edito
 
 | Distribution | Tools and availability |
 |---|---|
-| Current **0.13.0** | **52** MCP tools: adds `class_info` (engine API lookup), `signal_connect` (saved scene connections) and `game_perf` (performance monitors); six showcased games and a retained internal compatibility fixture |
-| Previous **0.12.0** | **49** tools; `node_add_tree` since 0.12.0; static doctor CLI since 0.11.0 (0.11.0 had 48 tools); artwork tools since **0.10.0** |
+| Current **0.14.0** | **56** MCP tools: adds `animation_edit` (AnimationPlayer tracks and keys), `tilemap_edit` (TileSet from a PNG, painting and terrains), `shader_edit` (compile-checked shaders applied as materials) and `resource_edit` (.tres materials, themes and data resources); six showcased games and a retained internal compatibility fixture |
+| Previous **0.13.0** | **52** tools; `class_info`, `signal_connect` and `game_perf` since 0.13.0; `node_add_tree` since 0.12.0 (49 tools); static doctor CLI since 0.11.0; artwork tools since **0.10.0** |
 
 Use the same selected distribution for the server and addon. Version labels alone do not prove equal contents;
 source checkouts can differ from published packages. `doctor` is a static CLI, not an MCP tool or runtime connection test.
@@ -88,7 +88,7 @@ source checkouts can differ from published packages. `doctor` is a static CLI, n
 ## Tools
 
 <details>
-<summary>All 52 tools in 0.13.0 (previous 0.12.0 has 49)</summary>
+<summary>All 56 tools in 0.14.0 (previous 0.13.0 has 52)</summary>
 
 | Area | Tools |
 |---|---|
@@ -97,6 +97,7 @@ source checkouts can differ from published packages. `doctor` is a static CLI, n
 | Scenes | `scene_open`, `scene_create`, `scene_save`, `scene_tree` |
 | Nodes | `node_add`, `node_add_tree` (development: one bounded native 2D/UI subtree), `node_delete`, `node_get`, `node_set`, `signal_connect` (list/connect/disconnect saved signal connections) |
 | Scripts | `script_read`, `script_write`, `script_edit`, `script_attach` |
+| Animation, tiles, shaders, resources (0.14.0+) | `animation_edit` (AnimationPlayer animations, value/method tracks), `tilemap_edit` (TileSet from a PNG, paint/erase/terrain cells), `shader_edit` (compile-checked `.gdshader`, applied with uniform values), `resource_edit` (`.tres` materials, themes, curves, class_name data) |
 | Artwork production (0.10.0+) | `production_plan`, `art_request`, `art_register`, `asset_build`, `asset_preview`, `asset_verify`, `asset_scene_add` |
 | Files & assets | `file_write` (YAML/JSON/text), `image_write` (pixel-art PNG), `input_action_set`, `project_setting_set` (main scene, viewport, stretch) |
 | Undo | `edit_undo` |

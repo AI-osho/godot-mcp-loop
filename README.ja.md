@@ -78,8 +78,8 @@ MCPクライアント → 標準入出力のサーバー → 認証付きlocalho
 
 | 配布物 | ツールと利用可能な範囲 |
 |---|---|
-| 現行 **0.13.0** | **52**ツール。`class_info`（エンジンAPIの確認）、`signal_connect`（シーンに保存するシグナル接続）、`game_perf`（性能の計測）を追加。紹介6作品と内部の互換・試験用シーン |
-| 従来 **0.12.0** | **49**ツール。node_add_treeは0.12.0から、静的診断doctorは0.11.0から（0.11.0は48ツール）、原画・素材制作は**0.10.0**から |
+| 現行 **0.14.0** | **56**ツール。`animation_edit`（AnimationPlayerのトラックとキー）、`tilemap_edit`（PNGからTileSet作成、タイルの配置・地形）、`shader_edit`（コンパイル確認付きシェーダーとマテリアル適用）、`resource_edit`（.tresのマテリアル・テーマ・データ）を追加。紹介6作品と内部の互換・試験用シーン |
+| 従来 **0.13.0** | **52**ツール。class_info・signal_connect・game_perfは0.13.0から、node_add_treeは0.12.0から（49ツール）、静的診断doctorは0.11.0から、原画・素材制作は**0.10.0**から |
 
 サーバーとアドオンは同じ選択済み配布物から揃えます。版表示だけでは内容の一致を証明できず、ソースの変更が
 公開パッケージに入っているとも限りません。doctorは独立した静的診断CLIで、MCPツールや実行時接続の証明ではありません。
@@ -88,7 +88,7 @@ MCPクライアント → 標準入出力のサーバー → 認証付きlocalho
 ## ツール一覧
 
 <details>
-<summary>0.13.0の52ツール（従来0.12.0は49）</summary>
+<summary>0.14.0の56ツール（従来0.13.0は52）</summary>
 
 | 区分 | ツール |
 |---|---|
@@ -97,6 +97,7 @@ MCPクライアント → 標準入出力のサーバー → 認証付きlocalho
 | シーン | `scene_open`, `scene_create`, `scene_save`, `scene_tree` |
 | ノード | `node_add`, `node_add_tree`（0.12.0：2D/UI の追加専用一括構築）, `node_delete`, `node_get`, `node_set`, `signal_connect`（保存されるシグナル接続の一覧・接続・解除） |
 | スクリプト | `script_read`, `script_write`, `script_edit`, `script_attach` |
+| アニメ・タイル・シェーダー・リソース（0.14.0以降） | `animation_edit`（AnimationPlayerのアニメと値・メソッドトラック）, `tilemap_edit`（PNGからTileSet作成、セルの配置・消去・地形）, `shader_edit`（コンパイル確認付き`.gdshader`とパラメータ付き適用）, `resource_edit`（`.tres`のマテリアル・テーマ・カーブ・class_nameデータ） |
 | 原画・素材制作（0.10.0以降） | `production_plan`, `art_request`, `art_register`, `asset_build`, `asset_preview`, `asset_verify`, `asset_scene_add` |
 | ファイル・素材 | `file_write`（YAML/JSON/テキスト）, `image_write`（ドット絵 PNG）, `input_action_set`, `project_setting_set`（メインシーン・画面サイズ・ストレッチ） |
 | 取り消し | `edit_undo` |

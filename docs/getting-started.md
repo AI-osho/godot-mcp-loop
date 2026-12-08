@@ -9,8 +9,8 @@ These are separate operations. Do not install an addon, register a client or con
 
 | Distribution | MCP tools | Sample availability |
 |---|---|---|
-| Current npm **0.13.0** | **52** | The six-game showcase plus the retained internal compatibility fixture; adds class_info, signal_connect and game_perf |
-| Previous npm **0.12.0** | **49** | Includes node_add_tree; 0.11.0 had 48 tools |
+| Current npm **0.14.0** | **56** | The six-game showcase plus the retained internal compatibility fixture; adds animation_edit, tilemap_edit, shader_edit and resource_edit |
+| Previous npm **0.13.0** | **52** | Adds class_info, signal_connect and game_perf; 0.12.0 had 49 tools |
 
 The artwork tools were released in **0.10.0**. The static `doctor` CLI was released in **0.11.0** and is not a new MCP tool.
 Equal version labels do not mean equal source/registry payloads. Source availability is not publication approval.
@@ -21,14 +21,14 @@ Use Node.js 20+ for the server and Godot 4.7 (tested 4.7.2). Optional Python/Pil
 Choose blocks, shooter, action, rpg, marble-3d or tower-defense. From your working folder, use a new/empty destination:
 
 ```sh
-npx -y godot-mcp-loop@0.13.0 sample shooter ./my-shooter
+npx -y godot-mcp-loop@0.14.0 sample shooter ./my-shooter
 godot --headless --path ./my-shooter --import
 godot --path ./my-shooter
 ```
 
 The CLI refuses a nonempty destination. Import prepares resource/global-class caches. Alternatively open project.godot
 in the project manager, wait for imports and press F5. [Game controls and retry](samples.md).
-`npx -y godot-mcp-loop@0.13.0 sample` lists all shipped IDs, including the internal platformer compatibility fixture.
+`npx -y godot-mcp-loop@0.14.0 sample` lists all shipped IDs, including the internal platformer compatibility fixture.
 That fixture is not a seventh showcased game. No addon, MCP registration or image service is needed to play.
 
 For source work, build with npm ci and npm run build in server/, then invoke the absolute server/dist/index.js path.
@@ -39,7 +39,7 @@ Use that same build's installer and server instead of substituting a registry ve
 This changes the chosen project. Preserve your work and approve installation before running:
 
 ```sh
-npx -y godot-mcp-loop@0.13.0 install-addon ./my-shooter
+npx -y godot-mcp-loop@0.14.0 install-addon ./my-shooter
 ```
 
 Keep the server and addon from the same selected distribution. Follow the installer's actual executable path for
@@ -70,7 +70,7 @@ Other games keep their own documented paths and controls; do not reuse node name
 From the copied project's parent folder:
 
 ```sh
-npx -y godot-mcp-loop@0.13.0 doctor ./my-shooter --json
+npx -y godot-mcp-loop@0.14.0 doctor ./my-shooter --json
 ```
 
 For source installations, use the matching local CLI instead. `doctor` checks static metadata and

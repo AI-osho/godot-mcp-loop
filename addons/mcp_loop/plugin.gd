@@ -16,6 +16,10 @@ const ScriptCommands = preload("res://addons/mcp_loop/commands/script_commands.g
 const PlayCommands = preload("res://addons/mcp_loop/commands/play_commands.gd")
 const AssetCommands = preload("res://addons/mcp_loop/commands/asset_commands.gd")
 const TestCommands = preload("res://addons/mcp_loop/commands/test_commands.gd")
+const AnimationCommands = preload("res://addons/mcp_loop/commands/animation_commands.gd")
+const TilemapCommands = preload("res://addons/mcp_loop/commands/tilemap_commands.gd")
+const ShaderCommands = preload("res://addons/mcp_loop/commands/shader_commands.gd")
+const ResourceCommands = preload("res://addons/mcp_loop/commands/resource_commands.gd")
 const DebuggerBridge = preload("res://addons/mcp_loop/debugger/debugger_bridge.gd")
 const ActivityBoost = preload("res://addons/mcp_loop/util/activity_boost.gd")
 
@@ -58,6 +62,10 @@ func _enter_tree() -> void:
 		TreeCommands.new(_ctx),
 		ScriptCommands.new(_ctx),
 		AssetCommands.new(_ctx),
+		AnimationCommands.new(_ctx),
+		TilemapCommands.new(_ctx),
+		ShaderCommands.new(_ctx),
+		ResourceCommands.new(_ctx),
 		PlayCommands.new(_ctx, _debugger, get_tree()),
 		TestCommands.new(get_tree()),
 	]

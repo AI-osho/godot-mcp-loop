@@ -45,7 +45,8 @@ describe("e2e: animation, tilemap, shader and resource tools", () => {
   const read = (rel: string) => readFileSync(file(rel), "utf8");
 
   beforeAll(async () => {
-    h = await startHeadlessEditor();
+    // Games started by the 2D game_ray test run headless too (CI has no display for this job).
+    h = await startHeadlessEditor({ projectGodotExtra: ["[editor]", "", 'run/main_run_args="--headless"', ""].join("\n") });
     client = await connectClient(h.conn);
   });
   afterAll(async () => {

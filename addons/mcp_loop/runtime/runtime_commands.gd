@@ -1029,13 +1029,21 @@ func _ray(p: Dictionary) -> Dictionary:
 	var at: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
 	var out := {
-		"hit": true, "position": [at.x, at.y, at.z], "normal": [normal.x, normal.y, normal.z],
-		"distance": from.value.distance_to(at),
+		"hit": true, "position": _rounded([at.x, at.y, at.z]), "normal": _rounded([normal.x, normal.y, normal.z]),
+		"distance": snappedf(from.value.distance_to(at), RAY_STEP),
 	}
 	if collider is Node:
 		out["collider"] = str(collider.get_path())
 		out["collider_type"] = collider.get_class()
 	return Protocol.ok(out)
+
+
+## Physics reports float32 hit points (159.99998 for a floor at 160); round them for readable results.
+const RAY_STEP := 0.0001
+
+
+func _rounded(values: Array) -> Array:
+	return values.map(func(v: float) -> float: return snappedf(v, RAY_STEP))
 
 
 ## 2 for [x, y] (also as JSON text), 3 otherwise (the 3D decoder reports bad values).
@@ -1077,8 +1085,8 @@ func _ray_2d(p: Dictionary) -> Dictionary:
 	var at: Vector2 = hit.position
 	var normal: Vector2 = hit.normal
 	var out := {
-		"hit": true, "dimension": 2, "position": [at.x, at.y], "normal": [normal.x, normal.y],
-		"distance": (from.value as Vector2).distance_to(at),
+		"hit": true, "dimension": 2, "position": _rounded([at.x, at.y]), "normal": _rounded([normal.x, normal.y]),
+		"distance": snappedf((from.value as Vector2).distance_to(at), RAY_STEP),
 	}
 	var collider: Variant = hit.get("collider")
 	if collider is Node:

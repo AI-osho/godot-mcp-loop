@@ -1109,7 +1109,9 @@ func test_ray_2d_reports_the_tile_cell() -> void:
 	assert_eq(scaled.ok, true, JSON.stringify(scaled))
 	assert_eq(scaled.result.hit, true, JSON.stringify(scaled))
 	assert_eq(scaled.result.cell, [2, 5], JSON.stringify(scaled))
-	assert_true(absf(float(scaled.result.position[1]) - 160.0) <= 0.01, JSON.stringify(scaled))
+	# float32 physics gives 159.99998; results are rounded to 0.0001.
+	assert_eq(scaled.result.position, [88.0, 160.0], JSON.stringify(scaled))
+	assert_eq(scaled.result.distance, 160.0)
 
 
 func test_ray_rejects_mixed_dimensions_and_wrong_exclude() -> void:

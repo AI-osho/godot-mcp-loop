@@ -259,6 +259,33 @@ describe("e2e: safe editing tools", () => {
     expect(tscn).toContain("res://scripts/hero.gd");
   });
 
+  it("signal_connect saves a checked connection; class_info reads engine classes and class_name scripts", async () => {
+    await ok("node_add", { type: "Timer", name: "Tick" });
+    await ok("script_write", {
+      path: "res://scripts/level.gd",
+      content: "class_name LevelLogic\nextends Node2D\n\nsignal scored(points: int)\n\nfunc _on_tick() -> void:\n\tpass\n\nfunc _on_two(a: int, b: int) -> void:\n\tpass\n",
+    });
+    await ok("script_attach", { node: ".", script: "res://scripts/level.gd" });
+    expect(await fails("signal_connect", { path: "Tick", signal: "tick", target: ".", method: "_on_tick" })).toContain("timeout");
+    expect(await fails("signal_connect", { path: "Tick", signal: "timeout", target: ".", method: "_missing" })).toContain("script_edit");
+    expect(await fails("signal_connect", { path: "Tick", signal: "timeout", target: ".", method: "_on_two" })).toContain("needs 2");
+    const c = await ok("signal_connect", { path: "Tick", signal: "timeout", target: ".", method: "_on_tick" });
+    expect(c).toMatchObject({ changed: true, connected: true, node: "Tick", method: "_on_tick" });
+    const listed = (await ok("signal_connect", { action: "list" })).connections;
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ node: "Tick", signal: "timeout", method: "_on_tick" });
+    await ok("scene_save");
+    expect(readFileSync(file("levels/test_level.tscn"), "utf8")).toContain('[connection signal="timeout" from="Tick" to="." method="_on_tick"]');
+    await ok("edit_undo");
+    expect((await ok("signal_connect", { action: "list" })).connections).toEqual([]);
+    const info = await ok("class_info", { class: "LevelLogic" });
+    expect(info).toMatchObject({ kind: "script", path: "res://scripts/level.gd" });
+    expect(info.inherits[0]).toBe("Node2D");
+    expect(info.signals).toContain("scored(points: int)");
+    expect(info.methods).toContain("_on_tick() -> void");
+    expect((await ok("class_info", { class: "Timer", filter: "wait" })).properties).toContain("wait_time: float");
+  });
+
   it("embedded resources ({new}) can be created, read back and saved into the scene", async () => {
     await ok("node_add", { parent: ".", type: "StaticBody2D", name: "Wall" });
     await ok("node_add", {

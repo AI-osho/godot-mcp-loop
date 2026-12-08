@@ -8,7 +8,7 @@ Rules, assets, level design and the decision that a game is enjoyable still belo
 
 ## Release availability
 
-| Capability | Previous 0.11.0 | Current 0.12.0 |
+| Capability | 0.11.0 | 0.12.0 and later |
 |---|---|---|
 | Scene/script editing, game input, observation and scenarios | Available | Available |
 | Seven artwork-production tools | Available since 0.10.0 | Available |

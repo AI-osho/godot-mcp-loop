@@ -1,4 +1,44 @@
-# Security audit — 0.12.0
+# Security audit — 0.13.0
+
+Date: 2026-12-08. A bounded assessment of what changed since 0.12.0, not a blanket security guarantee. The 0.12.0
+assessment below still applies to everything not listed here. Publication checks (required CI on the exact merged
+tree, release asset identity, npm staged approval) are release gates recorded outside this file.
+
+## What changed since 0.12.0
+
+- `class_info` (read-only): reads ClassDB, or a `class_name` that the project already registered in its global class
+  list; it accepts a class name, never a file path, and loads only that registered script resource (which the editor
+  has already parsed). Output lists are capped at 300 entries per kind.
+- `signal_connect`: lists, adds or removes signal connections in the edited scene only, in memory, as an undoable
+  editor action; nothing is written until `scene_save`, which keeps its existing path checks. The method name must be an
+  identifier and must exist on the target (script or engine class) with no more required arguments than the signal
+  passes. A saved connection calls that method when the game runs — the same trust as any scene edit.
+- `game_perf` (read-only): Performance monitors of the running game. Sampling is capped at 600 frames and the editor
+  side waits at most 10 s + 200 ms per frame + the usual grace before reporting a timeout.
+- Dependencies: MCP SDK 1.32.2 with hono 4.13.24, @hono/node-server 2.1.11 and cross-spawn 7.1.2 (the stdio server
+  does not use the SDK's HTTP or client-spawn code, but the advisories are cleared), ws 8.23.1, vitest 5.1.2; GitHub
+  Actions setup-node 7.2.0 and setup-python 7.1.0 (Dependabot's pinned commits).
+- Tests that run the real artwork worker skip on hosts without Pillow 13.0.0 unless `CI` is set, so CI still fails if
+  the dependency is missing there.
+
+## Evidence
+
+- Typecheck and 682 TypeScript unit tests: 611 passed and 71 artwork-worker tests skipped on a host with Pillow 12.3.0;
+  all run in CI. `npm audit`: 0 vulnerabilities.
+- Godot 4.7.2: 331 native unit tests pass (new: ClassDB formatting, unknown-class suggestions, performance snapshot
+  and sampling). Native end-to-end files for the changed areas pass locally: editing (signal checks, saved
+  `[connection]` line, undo, class_name lookup) and physics observation (`game_perf` while running), 35 of 35.
+- The full native, windowed-sample and movie suites run in CI on the release pull request.
+
+## Residual limits
+
+- Unchanged from 0.12.0: loopback authentication and path guards are not an OS sandbox; opening or running a project
+  can execute its code and plugins. Use trusted projects and client-side approvals.
+- `signal_connect` can wire any existing method of a scene node, including engine methods such as `queue_free`;
+  review connections like any other scene change before saving.
+
+## Historical record: 0.12.0 assessment (unchanged)
+
 
 Date: 2026-11-04. This is a bounded assessment, not a blanket security guarantee. It supersedes the historical release
 assessments below for 0.12.0. Publication checks (required CI on the exact merged tree, release asset identity, npm

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { skipArtwork } from "./artwork-env.js";
 
 function workerProbe(body: string): Record<string, unknown> {
   const project = realpathSync(mkdtempSync(join(tmpdir(), "gml-art-generation-")));
@@ -31,7 +32,7 @@ def alternate():
   } finally { rmSync(project, { recursive: true, force: true }); }
 }
 
-it("decodes the exact byte generation whose checksum verify accepted", () => {
+it.skipIf(skipArtwork)("decodes the exact byte generation whose checksum verify accepted", () => {
   const result = workerProbe(String.raw`
 built = build("snapshot")
 output = project / "assets/generated/snapshot/actor.png"
@@ -69,7 +70,7 @@ print(json.dumps({"injected":True,"snapshot_checked":True,"unchecked_decode":Fal
   expect(result).toEqual({ injected: true, snapshot_checked: true, unchecked_decode: false });
 });
 
-it("refuses reparse-point metadata before opening any artwork bytes", () => {
+it.skipIf(skipArtwork)("refuses reparse-point metadata before opening any artwork bytes", () => {
   const result = workerProbe(String.raw`
 art = project / "art"
 art.mkdir()

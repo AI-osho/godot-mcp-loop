@@ -1,6 +1,6 @@
 {
   "name": "godot-mcp-loop",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Edit, run, inspect and test Godot 4 projects through MCP.",
   "license": "MIT",
   "author": "OSHO",

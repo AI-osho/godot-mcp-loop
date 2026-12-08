@@ -119,6 +119,40 @@ export const EDITING_TOOLS: ForwardToolDef[] = [
     },
   },
   {
+    name: "signal_connect",
+    method: "signal.connect",
+    title: "Connect signals in the edited scene",
+    description:
+      "List, add or remove signal connections saved with the edited scene (the scene file's [connection] entries). " +
+      "connect checks that the signal exists, that the target node has the method (in its script or engine class) and that the " +
+      "method takes no more required arguments than the signal passes; add the method with script_edit first. " +
+      "connect/disconnect are undoable with edit_undo; save with scene_save. list returns every saved connection, or those of `path`.",
+    input: {
+      action: z.enum(["connect", "disconnect", "list"]).optional().describe("Default connect."),
+      path: z.string().optional().describe(`${NODE_PATH} The node that emits the signal (for list: optional filter).`),
+      signal: z.string().optional().describe("Signal name, e.g. \"timeout\" or \"body_entered\"."),
+      target: z.string().optional().describe(`${NODE_PATH} The node whose method is called.`),
+      method: z.string().optional().describe("Method on the target, e.g. \"_on_timer_timeout\"."),
+      dry_run: DRY_RUN,
+    },
+  },
+  {
+    name: "class_info",
+    method: "class.info",
+    title: "Look up an engine class or class_name",
+    description:
+      "Methods (with argument types and defaults), properties, signals and constants of an engine class or a project class_name, " +
+      "as the connected Godot build reports them — check real API names and signatures instead of guessing. " +
+      "By default only the class's own members (the inheritance chain is listed); inherited: true adds the parents' members. " +
+      "filter keeps entries whose text contains it (case-insensitive). Read-only.",
+    input: {
+      class: z.string().describe("Engine class (e.g. \"CharacterBody2D\") or a class_name declared in the project."),
+      filter: z.string().optional().describe("Substring to keep, e.g. \"velocity\" or \"collision\"."),
+      inherited: z.boolean().optional().describe("Include members of parent classes (default false)."),
+    },
+    readOnly: true,
+  },
+  {
     name: "script_read",
     method: "script.read",
     title: "Read script",

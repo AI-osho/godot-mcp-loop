@@ -2,7 +2,7 @@
 
 [Play-first guide](getting-started.md) · [Architecture](architecture.md) · [Samples](samples.md).
 Client registration is an explicit configuration change, not a prerequisite for ordinary standalone play.
-Current 0.12.0 has 49 MCP tools and the six-game showcase. Previous 0.11.0 has 48 tools. The minimal platformer remains
+Current 0.13.0 has 52 MCP tools and the six-game showcase. Previous 0.12.0 has 49 tools. The minimal platformer remains
 an internal compatibility fixture, not a seventh showcased game. See the play-first guide's distribution table.
 Keep the addon and server from the exact same selected distribution, not merely an equal internal version label.
 
@@ -11,7 +11,7 @@ The server needs to know which Godot project to talk to: pass `--project /absolu
 Then open that project in the Godot editor with the **MCP Loop** plugin enabled.
 
 Two ways to start the server — select the exact distribution that installed the addon (`version=` in
-`addons/mcp_loop/plugin.cfg`; `npx -y godot-mcp-loop@0.12.0 install-addon ./my-game` selects the public 0.12.0 addon).
+`addons/mcp_loop/plugin.cfg`; `npx -y godot-mcp-loop@0.13.0 install-addon ./my-game` selects the public 0.13.0 addon).
 For a source build, invoke that build's `dist/index.js install-addon` instead; do not assume an equally labelled registry build has identical contents.
 
 - **npm**: command `npx`, arguments `-y godot-mcp-loop@<version> --project /ABS/my-game` (Node.js 20+).

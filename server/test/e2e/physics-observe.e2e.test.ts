@@ -95,6 +95,10 @@ describe("e2e: 3D observation (in view, rays, contacts)", () => {
     expect(c.contacts.length).toBeGreaterThanOrEqual(1);
     expect(c.contacts[0].collider).toContain("Floor");
     expect(c.contacts[0].normal[1]).toBeGreaterThan(0.5); // pointing up
+    const perf = await call("game_perf", { frames: 5 });
+    expect(perf.nodes).toBeGreaterThan(0);
+    expect(perf.sample.frames).toBe(5);
+    expect(perf.physics_3d_active).toBeGreaterThanOrEqual(0);
     await call("game_stop");
   }, 60_000);
 });

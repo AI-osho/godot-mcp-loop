@@ -987,3 +987,16 @@ func test_record_per_validation() -> void:
 	_setup()
 	var r: Dictionary = await _cmds.handle("input", {"steps": [{"wait_frames": 1}], "record": {"node": "Player", "properties": ["position:x"], "per": "bogus"}})
 	assert_error_code(r, Protocol.INVALID_PARAMS)
+
+
+func test_perf_snapshot_and_sample() -> void:
+	_setup()
+	var r: Dictionary = await _cmds.handle("perf", {})
+	assert_eq(r.ok, true, JSON.stringify(r))
+	assert_true(int(r.result.nodes) >= 2, "counts the scene's nodes")
+	assert_has(r.result, "orphan_nodes")
+	assert_false(r.result.has("sample"), "no sampling without frames")
+	r = await _cmds.handle("perf", {"frames": 3})
+	assert_eq(r.result.sample.frames, 3)
+	assert_true(float(r.result.sample.frame_ms_max) >= float(r.result.sample.frame_ms_min))
+

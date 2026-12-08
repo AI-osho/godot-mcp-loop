@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GodotConnection } from "../src/connection.js";
 import { connectClient, jsonOf, textOf } from "./helpers.js";
+import { skipArtwork } from "./artwork-env.js";
 
 const brief = {
   title: "原画制作の確認", goal: "人物と背景を分けてゲームへ取り込む", controls: "矢印で移動",
@@ -13,7 +14,7 @@ const brief = {
   assets: [{ id: "bot", role: "character", description: "独立した作業ロボット", references: [] }],
 };
 
-describe("production records through the real MCP boundary", () => {
+describe.skipIf(skipArtwork)("production records through the real MCP boundary", () => {
   let project: string;
   let conn: GodotConnection;
   let client: Client;

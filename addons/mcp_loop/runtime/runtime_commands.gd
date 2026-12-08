@@ -77,6 +77,8 @@ func handle(method: String, p: Dictionary) -> Dictionary:
 			return _ray(p)
 		"contacts":
 			return _contacts(p)
+		"perf":
+			return await _perf(p)
 		"quit":
 			return _quit()
 	return Protocol.err(Protocol.UNKNOWN_METHOD, "Unknown runtime method '%s'." % method)
@@ -1074,3 +1076,51 @@ func _viewport_size() -> Vector2:
 func _no_rendering() -> Dictionary:
 	return Protocol.err(Protocol.RENDERING_UNAVAILABLE, "The game is running without a renderer (headless), so no screenshot can be taken.",
 		"Run the game with a window (remove --headless from Project Settings > Editor > Run > Main Run Args).")
+
+
+## Performance monitors of the running game, optionally with frame times measured over
+## the next `frames` frames.
+func _perf(p: Dictionary) -> Dictionary:
+	var out := {
+		"fps": Performance.get_monitor(Performance.TIME_FPS),
+		"process_ms": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01),
+		"physics_ms": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.01),
+		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		"orphan_nodes": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
+		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		"resources": int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
+		"static_memory_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1),
+		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"primitives": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		"video_memory_mb": snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
+		"physics_2d_active": int(Performance.get_monitor(Performance.PHYSICS_2D_ACTIVE_OBJECTS)),
+		"physics_3d_active": int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)),
+	}
+	var custom := {}
+	for id: StringName in Performance.get_custom_monitor_names().slice(0, 50):
+		custom[String(id)] = Performance.get_custom_monitor(id)
+	if not custom.is_empty():
+		out["custom"] = custom
+	var frames := clampi(int(p.get("frames", 0)), 0, 600)
+	if frames > 0:
+		var times: Array = []
+		var last := Time.get_ticks_usec()
+		for i in frames:
+			await _tree.process_frame
+			var now := Time.get_ticks_usec()
+			times.append((now - last) / 1000.0)
+			last = now
+		times.sort()
+		var total := 0.0
+		for t: float in times:
+			total += t
+		out["sample"] = {
+			"frames": frames,
+			"frame_ms_min": snappedf(times[0], 0.01),
+			"frame_ms_avg": snappedf(total / frames, 0.01),
+			"frame_ms_p95": snappedf(times[clampi(int(ceil(frames * 0.95)) - 1, 0, frames - 1)], 0.01),
+			"frame_ms_max": snappedf(times[frames - 1], 0.01),
+			"fps_avg": snappedf(1000.0 * frames / maxf(total, 0.001), 0.1),
+		}
+	return Protocol.ok(out)
+

@@ -132,6 +132,20 @@ export const PLAY_TOOLS: ForwardToolDef[] = [
     readOnly: true,
   },
   {
+    name: "game_perf",
+    method: "game.perf",
+    title: "Performance of the running game",
+    description:
+      "Performance monitors of the running game: FPS, process/physics time, node/orphan/object counts, memory, draw calls, " +
+      "active physics bodies and the game's own custom monitors. With frames: N it also measures the next N frame times " +
+      "(min/avg/p95/max ms and average FPS) — use it to compare before/after a change or to spot node leaks (orphan_nodes). " +
+      "Headless runs report 0 for rendering values.",
+    input: {
+      frames: z.number().int().min(0).max(600).optional().describe("Frames to sample (0-600, default 0 = snapshot only)."),
+    },
+    readOnly: true,
+  },
+  {
     name: "game_set",
     method: "game.set",
     title: "Set values in running game",

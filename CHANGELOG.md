@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-08
+
+Three tools that answer questions agents otherwise guess at: the real engine API, saved signal wiring and runtime
+performance. 52 MCP tools (0.12.0 had 49). Existing tools, samples and saved data are unchanged.
+
+### Added
+- `class_info`: methods with argument types and defaults, properties, signals and constants of an engine class or a
+  project `class_name`, read from the connected Godot build (own members by default, `inherited`, `filter`).
+- `signal_connect`: list, connect and disconnect signal connections saved with the edited scene. Connecting checks the
+  signal, the target method (script or engine class) and its required argument count; undoable, saved by `scene_save`.
+- `game_perf`: performance monitors of the running game (FPS, process/physics time, node and orphan counts, memory,
+  draw calls, physics bodies, custom monitors) and optional frame-time sampling over up to 600 frames.
+
+### Changed
+- Dependencies: MCP SDK 1.32.2 (hono 4.13.24, @hono/node-server 2.1.11, cross-spawn 7.1.2), ws 8.23.1, vitest 5.1.2;
+  GitHub Actions setup-node 7.2.0 and setup-python 7.1.0. Clears the open hono/@hono/node-server/cross-spawn advisories.
+- Tests that run the real artwork worker are skipped on machines without Pillow 13.0.0, with one note, instead of
+  failing; CI still runs them all.
+
 ## [0.12.0] - 2026-11-04
 
 Bounded 2D/UI scene construction, six uniformly presented sample games, and clearer installation/documentation.

@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
 - `editor_quit` reports the open scenes with unsaved changes as `saved_scenes` (or `discarded_scenes` with
   `save: false`); unchanged scenes were and are not rewritten.
 - `game_stop` reports `graceful` only when a graceful stop was requested (the tool never requests one).
+- `node_add_tree` refusals explain the top-node rule (the first node must be Node2D or Control, bodies/cameras/layers go
+  below it) and list the allowed classes; the description names them too. Messages stay fixed text.
 
 ### Fixed
 - The Godot unit test for #68 no longer relies on the frame limiter, whose catch-up frames under load looked like the

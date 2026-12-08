@@ -3,7 +3,7 @@ import type {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import type {GodotConnection} from "../connection.js";
 import {z} from "zod";
 import {parseTreeRequest,createTreeInputSchema,type TreeRequest} from "../scene-tree-schema.js";
-import {loadTreePolicy,type TreePolicy} from "../tree-policy.js";
+import {loadTreePolicy,TREE_NODE_CLASSES,type TreePolicy} from "../tree-policy.js";
 import {projectFilePath} from "../project-path.js";
 import {jsonResult,safe} from "./helpers.js";
 import {BridgeError} from "../errors.js";
@@ -13,7 +13,7 @@ const REFUSAL_MESSAGES=new Map<string,string>([
   ["INVALID_TREE_PLAN","The subtree plan does not satisfy the bounded data contract."],
   ["SCENE_TARGET_MISMATCH","The explicitly selected empty scene is not the current compatible target."],
   ["SCENE_NOT_EMPTY","The target scene already contains child nodes."],
-  ["UNSUPPORTED_NODE_TYPE","A node class is outside the native type allowlist."],
+  ["UNSUPPORTED_NODE_TYPE",`A node class is outside the native type allowlist. Allowed: ${TREE_NODE_CLASSES.join(", ")}.`],
   ["UNSUPPORTED_PROPERTY","A property or embedded resource is outside the allowlist."],
   ["RESOURCE_NOT_READY","A referenced PNG is not ready or does not satisfy its declared limits."],
   ["PATH_FORBIDDEN","A scene or PNG reference violates the project path guard."],
@@ -21,6 +21,15 @@ const REFUSAL_MESSAGES=new Map<string,string>([
   ["BUSY","The editor or native history is not available for a new subtree."],
   ["UNKNOWN_METHOD","The connected addon does not provide the subtree command."],
 ]);
+
+const TOP_NODE_MESSAGE="The first node is the top of the new subtree (it becomes a child of the scene root) and must be Node2D or Control; put bodies, cameras, CanvasLayers and the other allowed classes below it.";
+
+/** Fixed refusal text: never the backend's message, which may echo request content. */
+function refusalMessage(code:string,original:string):string {
+  // Both validators phrase the top-node rule as a fixed sentence; it gets its own fixed explanation.
+  if(code==="UNSUPPORTED_NODE_TYPE"&&/^(nodes\[0\]\.type must be Node2D or Control\.|The new top node must be Node2D or Control\.)$/.test(original)) return TOP_NODE_MESSAGE;
+  return REFUSAL_MESSAGES.get(code)!;
+}
 
 function safeTreeField(message:string,policy:TreePolicy):string|undefined {
   const match=/^((?:request|schema_version|scene|dry_run|nodes(?:\[[0-9]{1,2}\])?)(?:\.[a-z][a-z0-9_/]*){0,5})(?:\s|:|$)/.exec(message.slice(0,256));
@@ -68,7 +77,7 @@ export function registerTreeTools(server:McpServer,conn:GodotConnection):void {
   const policy=loadTreePolicy();
   server.registerTool("node_add_tree",{
     title:"Add a bounded 2D/UI subtree",
-    description:"Validate and add one parent-first native 2D/UI subtree to the explicitly named currently edited empty Node2D/Control scene. Up to 64 nodes, depth 8, 512 total properties including embedded shapes/styles. IDs and names are literal; no scripts, scene instances, external Resource files or numeric-string coercion. Textures may reference ready PNGs. dry_run validates without editing scene/history; an applied tree is one edit_undo action. Does not save: call scene_save separately, then verify the actual game/UI. Do not blindly retry after a disconnect or timeout; inspect the scene first.",
+    description:`Validate and add one parent-first native 2D/UI subtree to the explicitly named currently edited empty Node2D/Control scene. Up to 64 nodes, depth 8, 512 total properties including embedded shapes/styles. The first node is the subtree's top (a child of the scene root) and must be Node2D or Control; below it: ${TREE_NODE_CLASSES.join(", ")}. IDs and names are literal; no scripts, scene instances, external Resource files or numeric-string coercion. Textures may reference ready PNGs. dry_run validates without editing scene/history; an applied tree is one edit_undo action. Does not save: call scene_save separately, then verify the actual game/UI. Do not blindly retry after a disconnect or timeout; inspect the scene first.`,
     inputSchema:createTreeInputSchema(policy),
     annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false},
   },safe(async(args)=>{
@@ -88,7 +97,7 @@ export function registerTreeTools(server:McpServer,conn:GodotConnection):void {
         return jsonResult(checkedTreeReply(await conn.call("node.add_tree",request),request,policy));
       } catch(error) {
         if(error instanceof BridgeError&&REFUSAL_MESSAGES.has(error.code)) {
-          const message=REFUSAL_MESSAGES.get(error.code)!;
+          const message=refusalMessage(error.code,error.message);
           return treeFailure(error.code,message,false,safeTreeField(error.message,policy));
         }
         const code=error instanceof BridgeError&&["DISCONNECTED","TIMEOUT","BAD_RESPONSE","INTERNAL","TREE_BUILD_STATE_UNCERTAIN"].includes(error.code)?error.code:"TREE_BUILD_STATE_UNCERTAIN";
@@ -97,7 +106,7 @@ export function registerTreeTools(server:McpServer,conn:GodotConnection):void {
     });
     } catch(error) {
       if(error instanceof BridgeError&&REFUSAL_MESSAGES.has(error.code)) {
-        return treeFailure(error.code,REFUSAL_MESSAGES.get(error.code)!,false,safeTreeField(error.message,policy));
+        return treeFailure(error.code,refusalMessage(error.code,error.message),false,safeTreeField(error.message,policy));
       }
       throw error;
     }

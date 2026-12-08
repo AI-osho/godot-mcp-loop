@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GodotConnection } from "../src/connection.js";
 import { encodePng, decodePng } from "../src/media/png.js";
 import { connectClient, jsonOf, textOf } from "./helpers.js";
+import { skipArtwork } from "./artwork-env.js";
 
 const pose = { id: "actor", source: "res://source.png", fit: "pose", key: "none", frame_size: [12, 16], foot_anchor: [6, 14], target_height: 8 };
 
-describe("declarative artwork build through MCP", () => {
+describe.skipIf(skipArtwork)("declarative artwork build through MCP", () => {
   let project: string, conn: GodotConnection, client: Client;
   beforeEach(async () => {
     project = realpathSync(mkdtempSync(join(tmpdir(), "gml-asset-build-")));

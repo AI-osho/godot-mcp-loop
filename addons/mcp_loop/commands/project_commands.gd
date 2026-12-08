@@ -2,6 +2,7 @@
 extends RefCounted
 ## project.info, input.action_set, edit.undo
 
+const ClassReference = preload("res://addons/mcp_loop/util/class_reference.gd")
 const Protocol = preload("res://addons/mcp_loop/bridge/protocol.gd")
 const PathGuard = preload("res://addons/mcp_loop/util/path_guard.gd")
 
@@ -19,6 +20,7 @@ func register(router: RefCounted) -> void:
 	router.register("project.setting.set", _setting_set)
 	router.register("input.action_set", _action_set)
 	router.register("edit.undo", _undo)
+	router.register("class.info", func(p: Dictionary) -> Dictionary: return ClassReference.describe(p))
 
 
 ## Settings a tool may change. Everything else (rendering, physics, input map,

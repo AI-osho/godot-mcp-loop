@@ -37,6 +37,7 @@ func register(router: RefCounted) -> void:
 	router.register("game.in_view", _in_view)
 	router.register("game.ray", _ray)
 	router.register("game.contacts", _contacts)
+	router.register("game.perf", _perf)
 	router.register("game.input", _input)
 	router.register("game.wait_for", _wait_for)
 	router.register("game.set", _set_values)
@@ -318,6 +319,12 @@ func _ray(p: Dictionary) -> Dictionary:
 
 func _contacts(p: Dictionary) -> Dictionary:
 	return await dbg.call_runtime(tree, "contacts", p, 10000)
+
+
+func _perf(p: Dictionary) -> Dictionary:
+	# Up to 600 frames are sampled; allow slow games (about 5 fps) plus the usual grace.
+	var frames := clampi(int(p.get("frames", 0)), 0, 600)
+	return await dbg.call_runtime(tree, "perf", p, 10000 + frames * 200 + RUNTIME_GRACE_MS)
 
 
 func _wait_for(p: Dictionary) -> Dictionary:

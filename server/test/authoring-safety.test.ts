@@ -9,13 +9,14 @@ import { GodotConnection } from "../src/connection.js";
 import { runWorker } from "../src/authoring/worker.js";
 import { encodePng } from "../src/media/png.js";
 import { connectClient, jsonOf, textOf } from "./helpers.js";
+import { skipArtwork } from "./artwork-env.js";
 
 const brief = { title: "Test", goal: "Test", controls: "Keys", art_direction: "Separate original art",
   scenes: [{ id: "scene", description: "Scene", assets: ["actor"] }], assets: [{ id: "actor", role: "character", description: "Actor", references: [] }] };
 const pose = { id: "actor", source: "res://source.png", fit: "pose", key: "none", frame_size: [12, 16], foot_anchor: [6, 14], target_height: 8 };
 const names = ["production_plan", "art_request", "art_register", "asset_build", "asset_preview", "asset_verify", "asset_scene_add"];
 
-describe("production boundaries", () => {
+describe.skipIf(skipArtwork)("production boundaries", () => {
   let project: string, conn: GodotConnection, client: Client;
   beforeEach(async () => {
     project = realpathSync(mkdtempSync(join(tmpdir(), "gml-art-safety-")));

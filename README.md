@@ -78,8 +78,8 @@ MCP client → stdio server → authenticated loopback WebSocket → Godot edito
 
 | Distribution | Tools and availability |
 |---|---|
-| Current **0.12.0** | **49** MCP tools, including `node_add_tree`; six showcased games and a retained internal compatibility fixture |
-| Previous **0.11.0** | **48** tools; static doctor CLI since 0.11.0; artwork tools since **0.10.0** |
+| Current **0.13.0** | **52** MCP tools: adds `class_info` (engine API lookup), `signal_connect` (saved scene connections) and `game_perf` (performance monitors); six showcased games and a retained internal compatibility fixture |
+| Previous **0.12.0** | **49** tools; `node_add_tree` since 0.12.0; static doctor CLI since 0.11.0 (0.11.0 had 48 tools); artwork tools since **0.10.0** |
 
 Use the same selected distribution for the server and addon. Version labels alone do not prove equal contents;
 source checkouts can differ from published packages. `doctor` is a static CLI, not an MCP tool or runtime connection test.
@@ -88,19 +88,19 @@ source checkouts can differ from published packages. `doctor` is a static CLI, n
 ## Tools
 
 <details>
-<summary>All 49 tools in 0.12.0 (previous 0.11.0 has 48)</summary>
+<summary>All 52 tools in 0.13.0 (previous 0.12.0 has 49)</summary>
 
 | Area | Tools |
 |---|---|
-| Status | `godot_status`, `project_info`, `project_list`, `project_connect` (switch projects) |
+| Status | `godot_status`, `project_info`, `project_list`, `project_connect` (switch projects), `class_info` (look up an engine class or class_name) |
 | Editor | `editor_launch` (finds Godot, opens the project), `editor_quit` |
 | Scenes | `scene_open`, `scene_create`, `scene_save`, `scene_tree` |
-| Nodes | `node_add`, `node_add_tree` (development: one bounded native 2D/UI subtree), `node_delete`, `node_get`, `node_set` |
+| Nodes | `node_add`, `node_add_tree` (development: one bounded native 2D/UI subtree), `node_delete`, `node_get`, `node_set`, `signal_connect` (list/connect/disconnect saved signal connections) |
 | Scripts | `script_read`, `script_write`, `script_edit`, `script_attach` |
 | Artwork production (0.10.0+) | `production_plan`, `art_request`, `art_register`, `asset_build`, `asset_preview`, `asset_verify`, `asset_scene_add` |
 | Files & assets | `file_write` (YAML/JSON/text), `image_write` (pixel-art PNG), `input_action_set`, `project_setting_set` (main scene, viewport, stretch) |
 | Undo | `edit_undo` |
-| Run & observe | `game_run`, `game_stop`, `game_query`, `game_ui_audit`, `game_in_view`, `game_ray`, `game_contacts`, `game_input`, `game_wait_for`, `game_set`, `game_call`, `game_pause`, `game_step`, `logs_read`, `screenshot` |
+| Run & observe | `game_run`, `game_stop`, `game_query`, `game_ui_audit`, `game_in_view`, `game_ray`, `game_contacts`, `game_perf`, `game_input`, `game_wait_for`, `game_set`, `game_call`, `game_pause`, `game_step`, `logs_read`, `screenshot` |
 | Build | `project_export` (release export from a preset into `res://build/` only, no shell) |
 | Judge | `scenario_run` (evidence folder, `movie` → GIF + contact sheet), `test_run` (GUT / GdUnit4 unit tests) |
 

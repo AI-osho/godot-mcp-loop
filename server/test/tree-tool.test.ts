@@ -46,7 +46,7 @@ describe("node_add_tree MCP boundary",()=>{
     const result=await client.callTool({name:"node_add_tree",arguments:args});expect(result.isError).toBe(true);expect(addon.received).toHaveLength(0);
   });
   it("publishes one typed tool without opening a Godot connection",async()=>{
-    const listed=await client.listTools();expect(listed.tools).toHaveLength(49);
+    const listed=await client.listTools();expect(listed.tools).toHaveLength(52);
     const tool=listed.tools.find(t=>t.name==="node_add_tree");expect(tool?.annotations).toMatchObject({readOnlyHint:false,destructiveHint:false,openWorldHint:false});
     expect(tool?.inputSchema.type).toBe("object");expect(JSON.stringify(tool?.inputSchema)).toContain('"number"');expect(addon.received).toHaveLength(0);
   });

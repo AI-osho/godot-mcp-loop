@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import { GodotConnection } from "../src/connection.js";
 import { encodePng } from "../src/media/png.js";
 import { connectClient, textOf } from "./helpers.js";
+import { skipArtwork } from "./artwork-env.js";
 
 // Deterministic high-entropy RGB with opaque alpha: valid <32 MB source PNGs,
 // but a 16 MP two-frame atlas encodes to substantially more than 32 MB.
@@ -21,7 +22,7 @@ function source(seed: number): Buffer {
   return encodePng({ width: 4000, height: 2000, data });
 }
 
-it("refuses an encoded atlas over 32 MB before publishing a successful build", async () => {
+it.skipIf(skipArtwork)("refuses an encoded atlas over 32 MB before publishing a successful build", async () => {
   const project = realpathSync(mkdtempSync(join(tmpdir(), "gml-art-encoded-limit-")));
   const conn = new GodotConnection({ projectPath: project });
   const client = await connectClient(conn);

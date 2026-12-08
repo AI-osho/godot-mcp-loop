@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { encodePng } from "../src/media/png.js";
+import { skipArtwork } from "./artwork-env.js";
 
-it("refuses impossible pose geometry before an oversized intermediate resize, while retaining a fitting pose", () => {
+it.skipIf(skipArtwork)("refuses impossible pose geometry before an oversized intermediate resize, while retaining a fitting pose", () => {
   const project = realpathSync(mkdtempSync(join(tmpdir(), "gml-art-allocation-")));
   try {
     writeFileSync(join(project, "wide.png"), encodePng({ width: 16, height: 1, data: new Uint8Array(64).fill(255) }));
@@ -52,7 +53,7 @@ print(json.dumps({"rejected":error,"oversized_resize_attempts":oversized,"positi
   } finally { rmSync(project, { recursive: true, force: true }); }
 });
 
-it("bounds retained source selections before repeated full-image copies and still accepts a smaller batch", () => {
+it.skipIf(skipArtwork)("bounds retained source selections before repeated full-image copies and still accepts a smaller batch", () => {
   const project = realpathSync(mkdtempSync(join(tmpdir(), "gml-art-selection-")));
   try {
     const script = String.raw`

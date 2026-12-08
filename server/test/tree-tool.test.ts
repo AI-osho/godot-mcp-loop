@@ -58,6 +58,18 @@ describe("node_add_tree MCP boundary",()=>{
     const result=await client.callTool({name:"node_add_tree",arguments:{schema_version:1,scene:"res://.GiT/x.tscn",nodes:[{id:"group",type:"Node2D",name:"Group"}]}});
     expect(result.isError).toBe(true);expect(textOf(result)).toContain("PATH_FORBIDDEN");expect(addon.received).toHaveLength(0);
   });
+  it("explains the top-node rule and lists the allowed classes without echoing the request",async()=>{
+    const top=await client.callTool({name:"node_add_tree",arguments:{schema_version:1,scene:"res://x.tscn",nodes:[{id:"hero",type:"CharacterBody2D",name:"Hero"}]}});
+    expect(top.isError).toBe(true);expect(textOf(top)).toContain("UNSUPPORTED_NODE_TYPE");expect(textOf(top)).toContain("must be Node2D or Control");expect(textOf(top)).toContain("below it");
+    const odd=await client.callTool({name:"node_add_tree",arguments:{schema_version:1,scene:"res://x.tscn",nodes:[{id:"group",type:"Node2D",name:"Group"},{id:"net",parent_id:"group",type:"HTTPRequest",name:"Net"}]}});
+    expect(odd.isError).toBe(true);expect(textOf(odd)).toContain("Allowed: Node, Node2D, CharacterBody2D");expect(textOf(odd)).not.toContain("HTTPRequest");
+    for(const native of ["nodes[0].type must be Node2D or Control.","The new top node must be Node2D or Control."]) {
+      addon.handlers.set("node.add_tree",()=>({ok:false,error:{code:"UNSUPPORTED_NODE_TYPE",message:native}}));
+      const r=await client.callTool({name:"node_add_tree",arguments:{schema_version:1,scene:"res://x.tscn",nodes:[{id:"group",type:"Node2D",name:"Group"}]}});
+      expect(textOf(r)).toContain("below it");
+    }
+    expect(addon.received.filter(r=>r.method==="node.add_tree").length).toBe(2);
+  });
   it("rejects symbolic-link PNG references before the bridge is contacted",async()=>{
     writeFileSync(join(project,"owned.png"),"owned guard fixture, not image-validation evidence");symlinkSync(join(project,"owned.png"),join(project,"linked.png"));
     const result=await client.callTool({name:"node_add_tree",arguments:{schema_version:1,scene:"res://x.tscn",nodes:[{id:"group",type:"Node2D",name:"Group"},{id:"visual",parent_id:"group",type:"Sprite2D",name:"Visual",properties:{texture:{res:"res://linked.png"}}}]}});

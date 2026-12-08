@@ -1,4 +1,30 @@
-# Security audit — 0.15.0
+# Security audit — 0.16.0
+
+Date: 2026-12-08. A bounded assessment of what changed since 0.15.0. The 0.15.0 and earlier assessments below still
+apply to everything not listed here.
+
+## What changed since 0.15.0
+
+- `game_in_view` (2D) and `game_contacts` (RigidBody2D, CharacterBody2D/3D, Area2D/3D) read state of the running game
+  only: transforms, `is_on_floor()`-style flags, the last slide collisions and overlap lists. No new message type,
+  file access or permission.
+- `game_run` `headless` changes the in-memory project setting `editor/run/main_run_args` (adding or removing only
+  `--headless`) for one launch and restores it right after the editor started the game; nothing calls
+  `ProjectSettings.save()`, and the e2e test checks that `project.godot` is byte-identical afterwards. The existing
+  argument checks for the scene path still apply; no other argument can be injected through the boolean.
+- `editor_quit` additionally reports `EditorInterface.get_unsaved_scenes()`; what is saved is unchanged.
+
+## Evidence
+
+- Godot unit tests: 2D in_view with a camera, out of view, hidden and HUD nodes, wrong camera refused; contacts of
+  CharacterBody2D/3D, RigidBody2D and Area2D/3D; Main Run Args rewriting; #68 test now uses a fixed per-frame cost and
+  fails without the frame-boundary alignment.
+- Native end-to-end (`observe-2d.e2e.test.ts`): a headless run in a project without `--headless` with `project.godot`
+  unchanged, 2D/HUD screen positions, a falling character landing (`on_floor`), a resting ball and an area overlap in
+  a running game; `editor_quit` with `save: false` reports `discarded_scenes`.
+
+## Historical record: 0.15.0 assessment (unchanged)
+
 
 Date: 2026-12-08. A bounded assessment of what changed since 0.14.0. The 0.14.0 and earlier assessments below still
 apply to everything not listed here.

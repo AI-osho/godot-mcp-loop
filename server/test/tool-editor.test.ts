@@ -124,9 +124,10 @@ describe("editor_launch / editor_quit", () => {
     expect(proc.signals, "a save refusal is not permission to discard work by force-killing the editor").toEqual([]);
     expect(refused.isError, textOf(refused)).toBe(true);
     expect(textOf(refused)).toContain("PATH_FORBIDDEN");
-    addon.handlers.set("editor.quit", () => { setTimeout(() => proc.emit("exit", 0, null), 10); return { ok: true, result: { saved: false } }; });
+    addon.handlers.set("editor.quit", () => { setTimeout(() => proc.emit("exit", 0, null), 10); return { ok: true, result: { saved: false, discarded_scenes: ["res://level.tscn"] } }; });
     const retry = await client.callTool({ name: "editor_quit", arguments: { save: false, timeout_ms: 1000 } });
     expect(retry.isError, textOf(retry)).toBeFalsy();
+    expect(JSON.parse(textOf(retry)).discarded_scenes).toEqual(["res://level.tscn"]);
     expect(proc.signals).toEqual([]);
   });
 

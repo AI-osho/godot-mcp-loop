@@ -348,10 +348,17 @@ export class EditorLauncher {
         );
       }
       let saved: unknown = false;
+      let sceneReport: Record<string, unknown> = {};
       let bridgeError: string | undefined;
       try {
-        const r = (await conn.call("editor.quit", { save: opts.save }, { timeoutMs: 15_000, expectedEditorPid: entry.proc.pid })) as { saved?: unknown };
+        const r = (await conn.call("editor.quit", { save: opts.save }, { timeoutMs: 15_000, expectedEditorPid: entry.proc.pid })) as {
+          saved?: unknown;
+          saved_scenes?: unknown;
+          discarded_scenes?: unknown;
+        };
         saved = r?.saved ?? false;
+        if (Array.isArray(r?.saved_scenes)) sceneReport = { saved_scenes: r.saved_scenes };
+        if (Array.isArray(r?.discarded_scenes)) sceneReport = { discarded_scenes: r.discarded_scenes };
       } catch (e) {
         // A domain refusal (especially an unsafe save) must not become permission to discard unsaved work.
         if (!(e instanceof BridgeError) || !["DISCONNECTED", "TIMEOUT", "NOT_CONNECTED", "GODOT_NOT_RUNNING", "BAD_RESPONSE"].includes(e.code)) throw e;
@@ -372,6 +379,7 @@ export class EditorLauncher {
         quit: true,
         project_path: project,
         saved,
+        ...sceneReport,
         ...(killed ? { killed: true } : {}),
         ...(bridgeError ? { bridge_error: bridgeError } : {}),
       };

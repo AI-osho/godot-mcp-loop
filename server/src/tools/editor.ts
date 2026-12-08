@@ -72,10 +72,12 @@ export function registerEditorTools(server: McpServer, conn: GodotConnection, la
       title: "Close the Godot editor",
       description:
         "Close the Godot editor of the current project — only one this server opened with editor_launch (an editor the " +
-        "user opened is refused with EDITOR_NOT_LAUNCHED). Stops a running game, saves the open scenes unless save: false, " +
-        "quits, and waits for the process to end (stopped with SIGTERM after timeout_ms).",
+        "user opened is refused with EDITOR_NOT_LAUNCHED). Stops a running game, saves the open scenes that have unsaved " +
+        "changes unless save: false (unchanged scenes are not rewritten), quits, and waits for the process to end (stopped " +
+        "with SIGTERM after timeout_ms). The result lists those scenes as saved_scenes, or as discarded_scenes with " +
+        "save: false — open scenes the editor restored from an earlier session count too, so check the list.",
       inputSchema: strict({
-        save: z.boolean().optional().describe("Save all open scenes first (default true)."),
+        save: z.boolean().optional().describe("Save open scenes with unsaved changes first (default true); false discards those changes."),
         timeout_ms: z.number().int().min(1000).max(120_000).optional().describe("How long to wait for the editor to exit (default 20000)."),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

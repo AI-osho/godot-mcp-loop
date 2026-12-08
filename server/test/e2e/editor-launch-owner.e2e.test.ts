@@ -54,7 +54,7 @@ func _publish(port: int, token: String) -> void:
     expect(ready, "the delayed production session must eventually authenticate").toBe(true);
     const quit = await client.callTool({ name: "editor_quit", arguments: { save: false, timeout_ms: 5000 } });
     expect(quit.isError, textOf(quit)).toBeFalsy();
-    expect(jsonOf(quit)).toMatchObject({ quit: true, saved: false });
+    expect(jsonOf(quit)).toMatchObject({ quit: true, saved: false, discarded_scenes: expect.any(Array) });
     expect(jsonOf(quit).killed).toBeUndefined();
     expect(children[0]!.proc.exitCode).toBe(0);
     const gone = await client.callTool({ name: "editor_quit", arguments: { save: false, timeout_ms: 1000 } });

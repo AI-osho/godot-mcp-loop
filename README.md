@@ -78,8 +78,8 @@ MCP client → stdio server → authenticated loopback WebSocket → Godot edito
 
 | Distribution | Tools and availability |
 |---|---|
-| Current **0.15.0** | **56** MCP tools: `game_ray` also casts 2D rays and names the tile cell it hits; an inline `{"new": …}` resource accepts properties that appear only after another is set (a ShaderMaterial's uniforms with its shader); six showcased games and a retained internal compatibility fixture |
-| Previous **0.14.0** | **56** tools; `animation_edit`, `tilemap_edit`, `shader_edit` and `resource_edit` since 0.14.0; `class_info`, `signal_connect` and `game_perf` since 0.13.0 (52 tools); `node_add_tree` since 0.12.0 (49 tools); static doctor CLI since 0.11.0; artwork tools since **0.10.0** |
+| Current **0.16.0** | **56** MCP tools: `game_in_view` and `game_contacts` work in 2D (Camera2D/HUD positions; CharacterBody floor/wall/collisions, RigidBody2D contacts, Area overlaps); `game_run` takes `headless`; `editor_quit` lists the scenes it saved or discarded; six showcased games and a retained internal compatibility fixture |
+| Previous **0.15.0** | **56** tools; 2D `game_ray` since 0.15.0; `animation_edit`, `tilemap_edit`, `shader_edit` and `resource_edit` since 0.14.0; `class_info`, `signal_connect` and `game_perf` since 0.13.0 (52 tools); `node_add_tree` since 0.12.0 (49 tools); static doctor CLI since 0.11.0; artwork tools since **0.10.0** |
 
 Use the same selected distribution for the server and addon. Version labels alone do not prove equal contents;
 source checkouts can differ from published packages. `doctor` is a static CLI, not an MCP tool or runtime connection test.
@@ -88,7 +88,7 @@ source checkouts can differ from published packages. `doctor` is a static CLI, n
 ## Tools
 
 <details>
-<summary>All 56 tools in 0.15.0 (previous 0.14.0 has 56)</summary>
+<summary>All 56 tools in 0.16.0 (previous 0.15.0 has 56)</summary>
 
 | Area | Tools |
 |---|---|

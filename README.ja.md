@@ -78,8 +78,8 @@ MCPクライアント → 標準入出力のサーバー → 認証付きlocalho
 
 | 配布物 | ツールと利用可能な範囲 |
 |---|---|
-| 現行 **0.15.0** | **56**ツール。`game_ray`が2Dの光線にも対応し、当たったタイルのセルも返す。`{"new": …}`で作るリソースに、別の設定の後で現れる設定（ShaderMaterialのシェーダーとそのuniform値）を一度に指定できる。紹介6作品と内部の互換・試験用シーン |
-| 従来 **0.14.0** | **56**ツール。animation_edit・tilemap_edit・shader_edit・resource_editは0.14.0から、class_info・signal_connect・game_perfは0.13.0から（52ツール）、node_add_treeは0.12.0から（49ツール）、静的診断doctorは0.11.0から、原画・素材制作は**0.10.0**から |
+| 現行 **0.16.0** | **56**ツール。`game_in_view`と`game_contacts`が2Dに対応（Camera2DやHUDでの画面位置、CharacterBodyの床・壁・衝突、RigidBody2Dの接触、Areaの重なり）。`game_run`に`headless`指定、`editor_quit`が保存・破棄したシーンを報告。紹介6作品と内部の互換・試験用シーン |
+| 従来 **0.15.0** | **56**ツール。2Dのgame_rayは0.15.0から、animation_edit・tilemap_edit・shader_edit・resource_editは0.14.0から、class_info・signal_connect・game_perfは0.13.0から（52ツール）、node_add_treeは0.12.0から（49ツール）、静的診断doctorは0.11.0から、原画・素材制作は**0.10.0**から |
 
 サーバーとアドオンは同じ選択済み配布物から揃えます。版表示だけでは内容の一致を証明できず、ソースの変更が
 公開パッケージに入っているとも限りません。doctorは独立した静的診断CLIで、MCPツールや実行時接続の証明ではありません。
@@ -88,7 +88,7 @@ MCPクライアント → 標準入出力のサーバー → 認証付きlocalho
 ## ツール一覧
 
 <details>
-<summary>0.15.0の56ツール（従来0.14.0も56）</summary>
+<summary>0.16.0の56ツール（従来0.15.0も56）</summary>
 
 | 区分 | ツール |
 |---|---|

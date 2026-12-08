@@ -5,6 +5,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-08
+
+2D observation and safer runs, from the real-agent trials. Still 56 MCP tools; existing calls behave as before.
+
+### Added
+- `game_in_view` works for 2D and UI nodes (any CanvasItem): where the origin lands with the current Camera2D, or its
+  CanvasLayer for HUDs, plus `visible`; positions are in the project window's pixels, also in a headless game.
+- `game_contacts` reads RigidBody2D contacts, CharacterBody2D/3D floor/wall/ceiling state with the collisions of the
+  last `move_and_slide()` (tile `cell` on a TileMapLayer), and Area2D/3D overlapping bodies and areas.
+- `game_run` `headless: true/false` overrides the project's Main Run Args for one launch without changing
+  `project.godot`; a headless editor whose game exits before connecting now hints at `headless: true`.
+
+### Changed
+- `editor_quit` reports the open scenes with unsaved changes as `saved_scenes` (or `discarded_scenes` with
+  `save: false`); unchanged scenes were and are not rewritten.
+- `game_stop` reports `graceful` only when a graceful stop was requested (the tool never requests one).
+
+### Fixed
+- The Godot unit test for #68 no longer relies on the frame limiter, whose catch-up frames under load looked like the
+  partial frame it guards against.
+
 ## [0.15.0] - 2026-12-08
 
 Two gaps reported by the real-agent trial of 0.14.0. Still 56 MCP tools; existing calls behave as before.

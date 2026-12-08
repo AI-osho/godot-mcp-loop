@@ -243,7 +243,7 @@ describe("e2e: animation, tilemap, shader and resource tools", () => {
       expect(s.atlas).toEqual([[0, 0], [1, 0]]);
       const info = await ok("tilemap_edit", { action: "info" });
       expect(info.tile_set.physics_layers).toBe(1);
-      expect(info.tile_set.sources[0].tiles).toEqual([{ atlas: [0, 0] }, { atlas: [1, 0] }]);
+      expect(info.tile_set.sources[0].tiles).toEqual([{ atlas: [0, 0], collision: true }, { atlas: [1, 0], collision: true }]);
       const painted = await ok("tilemap_edit", { action: "set", rect: [0, 0, 4, 1], atlas: [0, 0] });
       expect(painted.used_cells_after).toBe(4);
       await ok("tilemap_edit", { action: "set", cells: [{ cell: [1, 1], atlas: [1, 0] }] });

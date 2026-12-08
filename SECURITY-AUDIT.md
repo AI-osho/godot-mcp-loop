@@ -1,4 +1,45 @@
-# Security audit — 0.13.0
+# Security audit — 0.14.0
+
+Date: 2026-12-08. A bounded assessment of what changed since 0.13.0. The 0.13.0 and 0.12.0 assessments below still
+apply to everything not listed here.
+
+## What changed since 0.13.0
+
+- `shader_edit` writes only `.gdshader`/`.gdshaderinc` through the existing write guard and undoable file path, after
+  compiling the code with the engine's shader compiler (a parser and code generator; no CPU code runs). `#include`
+  resolves through Godot's resource loader, which only loads shader include resources. `apply` changes one node's
+  material in the edited scene as an editor undo step.
+- `resource_edit` writes only `.tres` through the same guard and undo path. Godot's ResourceSaver produces the text in
+  a temporary file under the editor's `user://mcp_loop_tmp/`, which is removed afterwards. Script, PackedScene,
+  GDExtension and shader types are refused, as are the `script`, `resource_path` and scene-unique-id properties. A
+  project `class_name` type is instantiated as an engine base with the script attached; for a non-`@tool` script the
+  editor creates its placeholder instance, so no game code runs (the e2e test checks that an `_init` print never
+  appears); `@tool` class_names are refused for create and set. Rewritten files are reloaded in place
+  (`CACHE_MODE_REPLACE`) so open scenes see the values; the same placeholder rule applies.
+- `animation_edit` edits animations of an AnimationPlayer in the edited scene only; libraries or animations saved in
+  their own files or in another (instanced) scene are refused. Method-track keys name a method that must exist on the
+  target node; like a signal connection, it is called when the game plays the animation, not while editing.
+- `tilemap_edit` reads a texture through the read guard, builds an embedded TileSet and paints cells of a TileMapLayer
+  in the edited scene. Cell lists are capped at 4096 entries and rect fills at 65536 cells per call.
+- `game_perf` (#68) samples whole frames and reports draw calls over the sample; no new surface.
+
+## Evidence
+
+- New native end-to-end file `content.e2e.test.ts`: 12 tests covering valid/invalid shaders (nothing written on a
+  compile error, line numbers reported), shader application and undo, `.tres` creation with uid, set with diff and
+  undo, class_name resources without code execution, refused types/paths/properties, animation tracks of both kinds
+  with validation and undo, TileSet setup, painting, erasing and undo, and the saved `.tscn`/`.tres` contents.
+- The full unit, native and windowed-sample suites run in CI on the release pull request.
+
+## Residual limits
+
+- Unchanged: loopback authentication and path guards are not an OS sandbox; opening or running a project can execute
+  its code and plugins.
+- A method-track key or a resource property can reference any existing method or readable resource of the project,
+  as the Inspector can; review animations and resources like any other change before running the game.
+
+## Historical record: 0.13.0 assessment (unchanged)
+
 
 Date: 2026-12-08. A bounded assessment of what changed since 0.12.0, not a blanket security guarantee. The 0.12.0
 assessment below still applies to everything not listed here. Publication checks (required CI on the exact merged

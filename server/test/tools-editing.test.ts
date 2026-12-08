@@ -1,6 +1,7 @@
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GodotConnection } from "../src/connection.js";
+import { CONTENT_TOOLS } from "../src/tools/content.js";
 import { EDITING_TOOLS } from "../src/tools/editing.js";
 import { FakeAddon } from "./fake-addon.js";
 import { connectClient, jsonOf, textOf } from "./helpers.js";
@@ -28,7 +29,7 @@ describe("editing tools (forwarding layer)", () => {
 
   it("lists every editing tool with a description and an object input schema", async () => {
     const { tools } = await client.listTools();
-    for (const def of EDITING_TOOLS) {
+    for (const def of [...EDITING_TOOLS, ...CONTENT_TOOLS]) {
       const t = tools.find((x) => x.name === def.name);
       expect(t, def.name).toBeDefined();
       expect(t!.description!.length, def.name).toBeGreaterThan(20);

@@ -161,6 +161,11 @@ class FileOps extends RefCounted:
 			if res is Script:
 				res.source_code = content
 				res.reload(true)
+			elif res is Shader or res is ShaderInclude:
+				res.code = content
+			elif path.get_extension().to_lower() == "tres":
+				# Materials, themes ... used by open scenes take the new values in place.
+				ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
 
 
 var log_capture: LogCapture

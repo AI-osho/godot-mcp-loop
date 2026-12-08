@@ -20,8 +20,8 @@ describe("documentation feature availability", () => {
     }
     expect(text).not.toContain("res://scenarios/coins.yaml");
     expect(text.match(locale === ".ja" ? /\*\*npm で入れる場合/g : /\*\*With npm/g)?.length ?? 0).toBeLessThanOrEqual(1);
-    expect(text).toContain("49");
     expect(text).toContain("52");
+    expect(text).toContain("56");
   });
 
   it.each(["README.md", "README.ja.md", ...["architecture", "getting-started", "samples", "sample-upgrades"].flatMap((topic) => [`docs/${topic}.md`, `docs/${topic}.ja.md`])])("%s has real local link targets and no private machine paths", (path) => {

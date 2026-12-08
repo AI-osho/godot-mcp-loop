@@ -1009,16 +1009,19 @@ func test_perf_sample_skips_the_partial_first_frame() -> void:
 	_setup()
 	# A command handled during a physics step used to time its first interval only up to the same
 	# iteration's process_frame and read ~0.02 ms (#68). Every sampled interval is now a whole frame.
-	await _scene.get_tree().physics_frame
-	# Headless iterations are unthrottled and some genuinely take ~0.03 ms; cap the rate so a
-	# partial interval is distinguishable from a real frame.
-	var old_max_fps := Engine.max_fps
-	Engine.max_fps = 100
+	# Each whole frame contains a 3 ms _process; the partial interval did not. (A frame limiter is
+	# not used: under load it lets catch-up frames run unthrottled, which also look short.)
+	var sleeper_script := GDScript.new()
+	sleeper_script.source_code = "extends Node\n\nfunc _process(_delta: float) -> void:\n\tOS.delay_msec(3)\n"
+	sleeper_script.reload()
+	var sleeper := Node.new()
+	sleeper.set_script(sleeper_script)
+	_scene.add_child(sleeper)
+	await _scene.get_tree().process_frame
 	await _scene.get_tree().physics_frame
 	var r: Dictionary = await _cmds.handle("perf", {"frames": 5})
-	Engine.max_fps = old_max_fps
 	assert_eq(r.ok, true, JSON.stringify(r))
-	assert_true(float(r.result.sample.frame_ms_min) >= 2.0, "min frame %s ms" % r.result.sample.frame_ms_min)
+	assert_true(float(r.result.sample.frame_ms_min) >= 2.5, "min frame %s ms" % r.result.sample.frame_ms_min)
 
 
 # ---- game_ray in 2D ----
@@ -1122,3 +1125,173 @@ func test_ray_rejects_mixed_dimensions_and_wrong_exclude() -> void:
 	var wrong: Dictionary = await _cmds.handle("ray", {"from": [0, 0], "to": [0, 10], "exclude": "Player"})
 	assert_error_code(wrong, Protocol.INVALID_PARAMS)
 	assert_string_contains(wrong.error.message, "CollisionObject2D")
+
+
+# ---- game_in_view and game_contacts in 2D ----
+
+func test_in_view_2d_follows_the_current_camera_and_canvas_layers() -> void:
+	_setup()
+	var cam := Camera2D.new()
+	cam.name = "Cam"
+	_scene.add_child(cam)
+	cam.make_current()
+	var near := Node2D.new()
+	near.name = "Near"
+	near.position = Vector2(100, 0)
+	_scene.add_child(near)
+	var far := Node2D.new()
+	far.name = "Far"
+	far.position = Vector2(2000, 0)
+	_scene.add_child(far)
+	var hud := CanvasLayer.new()
+	hud.name = "Hud"
+	_scene.add_child(hud)
+	var label := Label.new()
+	label.name = "Score"
+	label.position = Vector2(10, 20)
+	hud.add_child(label)
+	await _scene.get_tree().process_frame
+	await _scene.get_tree().process_frame
+	var size: Vector2 = Vector2(int(ProjectSettings.get_setting("display/window/size/viewport_width", 1152)),
+		int(ProjectSettings.get_setting("display/window/size/viewport_height", 648)))
+	var r: Dictionary = await _cmds.handle("in_view", {"node": "Near"})
+	assert_eq(r.ok, true, JSON.stringify(r))
+	assert_eq(r.result.dimension, 2)
+	assert_eq(r.result.in_view, true)
+	assert_eq(r.result.visible, true)
+	# Seen as in the project window: the camera centre is the window centre.
+	assert_eq(r.result.screen, [size.x / 2.0 + 100.0, size.y / 2.0], JSON.stringify(r))
+	assert_eq(r.result.camera, "/root/Main/Cam")
+	var out: Dictionary = await _cmds.handle("in_view", {"node": "Far"})
+	assert_eq(out.result.in_view, false, JSON.stringify(out))
+	far.visible = false
+	var hidden: Dictionary = await _cmds.handle("in_view", {"node": "Far"})
+	assert_eq(hidden.result.visible, false)
+	# HUD layers ignore the camera.
+	var ui: Dictionary = await _cmds.handle("in_view", {"node": "Hud/Score"})
+	assert_eq(ui.result.screen, [10.0, 20.0], JSON.stringify(ui))
+	assert_eq(ui.result.camera, null)
+	assert_eq(ui.result.canvas_layer, "/root/Main/Hud")
+	var other := Camera2D.new()
+	other.name = "Other"
+	_scene.add_child(other)
+	var wrong: Dictionary = await _cmds.handle("in_view", {"node": "Near", "camera": "Other"})
+	assert_error_code(wrong, Protocol.INVALID_PARAMS)
+	assert_string_contains(wrong.error.message, "not the current Camera2D")
+
+
+func test_contacts_of_a_character_body_2d_after_move_and_slide() -> void:
+	_setup()
+	_floor_2d(100)
+	var body := CharacterBody2D.new()
+	body.name = "Hero"
+	body.position = Vector2(0, 80)
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(16, 16)
+	shape.shape = rect
+	body.add_child(shape)
+	_scene.add_child(body)
+	await _scene.get_tree().physics_frame
+	await _scene.get_tree().physics_frame
+	body.velocity = Vector2(0, 600)
+	body.move_and_slide()
+	var r: Dictionary = await _cmds.handle("contacts", {"node": "Hero"})
+	assert_eq(r.ok, true, JSON.stringify(r))
+	assert_eq(r.result.dimension, 2)
+	assert_eq(r.result.on_floor, true, JSON.stringify(r))
+	assert_eq(r.result.on_wall, false)
+	assert_eq(r.result.floor_normal, [0.0, -1.0])
+	assert_eq(r.result.collisions.size(), 1, JSON.stringify(r))
+	assert_eq(r.result.collisions[0].collider, "/root/Main/Floor")
+	assert_eq(r.result.collisions[0].normal, [0.0, -1.0])
+
+
+func test_contacts_of_a_rigid_body_2d_and_an_area_2d() -> void:
+	_setup()
+	_floor_2d(100)
+	var ball := RigidBody2D.new()
+	ball.name = "Ball"
+	ball.position = Vector2(0, 80)
+	ball.contact_monitor = true
+	ball.max_contacts_reported = 4
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 10
+	shape.shape = circle
+	ball.add_child(shape)
+	_scene.add_child(ball)
+	var area := Area2D.new()
+	area.name = "Pickup"
+	area.position = Vector2(0, 100)
+	var area_shape := CollisionShape2D.new()
+	var area_rect := RectangleShape2D.new()
+	area_rect.size = Vector2(40, 40)
+	area_shape.shape = area_rect
+	area.add_child(area_shape)
+	_scene.add_child(area)
+	var r: Dictionary = {}
+	for i in 60:
+		await _scene.get_tree().physics_frame
+		r = await _cmds.handle("contacts", {"node": "Ball"})
+		if r.ok and not r.result.contacts.is_empty():
+			break
+	assert_eq(r.ok, true, JSON.stringify(r))
+	assert_eq(r.result.dimension, 2)
+	assert_true(not r.result.contacts.is_empty(), JSON.stringify(r))
+	assert_eq(r.result.contacts[0].collider, "/root/Main/Floor")
+	assert_true(absf(float(r.result.contacts[0].position[1]) - 90.0) <= 1.0, JSON.stringify(r))
+	var overlaps: Dictionary = await _cmds.handle("contacts", {"node": "Pickup"})
+	assert_eq(overlaps.ok, true, JSON.stringify(overlaps))
+	assert_true("/root/Main/Floor" in overlaps.result.bodies, JSON.stringify(overlaps))
+	assert_true("/root/Main/Ball" in overlaps.result.bodies, JSON.stringify(overlaps))
+	var wrong: Dictionary = await _cmds.handle("contacts", {"node": "Floor"})
+	assert_error_code(wrong, Protocol.INVALID_PARAMS)
+	assert_string_contains(wrong.error.message, "CharacterBody2D/3D")
+	ball.contact_monitor = false
+	var off: Dictionary = await _cmds.handle("contacts", {"node": "Ball"})
+	assert_string_contains(off.error.message, "contact_monitor off")
+
+
+func test_contacts_of_a_character_body_3d_and_an_area_3d() -> void:
+	_setup()
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "Floor3D"
+	var floor_shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(20, 1, 20)
+	floor_shape.shape = box
+	floor_body.add_child(floor_shape)
+	_scene.add_child(floor_body)
+	var body := CharacterBody3D.new()
+	body.name = "Walker"
+	body.position = Vector3(0, 1.0, 0)
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.0
+	shape.shape = capsule
+	body.add_child(shape)
+	_scene.add_child(body)
+	var zone := Area3D.new()
+	zone.name = "Zone"
+	var zone_shape := CollisionShape3D.new()
+	var zone_box := BoxShape3D.new()
+	zone_box.size = Vector3(4, 4, 4)
+	zone_shape.shape = zone_box
+	zone.add_child(zone_shape)
+	_scene.add_child(zone)
+	await _scene.get_tree().physics_frame
+	await _scene.get_tree().physics_frame
+	body.velocity = Vector3(0, -5, 0)
+	body.move_and_slide()
+	var r: Dictionary = await _cmds.handle("contacts", {"node": "Walker"})
+	assert_eq(r.ok, true, JSON.stringify(r))
+	assert_eq(r.result.dimension, 3)
+	assert_eq(r.result.on_floor, true, JSON.stringify(r))
+	assert_eq(r.result.collisions[0].collider, "/root/Main/Floor3D")
+	await _scene.get_tree().physics_frame
+	await _scene.get_tree().physics_frame
+	var z: Dictionary = await _cmds.handle("contacts", {"node": "Zone"})
+	assert_eq(z.result.dimension, 3)
+	assert_true("/root/Main/Walker" in z.result.bodies, JSON.stringify(z))

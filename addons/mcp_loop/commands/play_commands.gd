@@ -131,7 +131,12 @@ func _run_owned(p: Dictionary) -> Dictionary:
 		if reason != "":
 			return Protocol.err(Protocol.INVALID_PARAMS, reason)
 	var timeout_ms := clampi(int(p.get("timeout_ms", 20000)), 1000, 120000)
+	var headless: Variant = p.get("headless", null)
+	if headless != null and typeof(headless) != TYPE_BOOL:
+		return Protocol.err(Protocol.INVALID_PARAMS, "headless must be true or false.")
 	var movie: Variant = p.get("movie", null)
+	if movie != null and headless == true:
+		return Protocol.err(Protocol.INVALID_PARAMS, "A headless game draws no frames, so it cannot record a movie.", "Use headless: false (or omit it) with movie.")
 	if movie != null and not (movie is Dictionary):
 		return Protocol.err(Protocol.INVALID_PARAMS, "movie must be an object like {\"fps\": 30}.")
 	if movie != null and not Movie.supported():
@@ -213,6 +218,15 @@ func _run_owned(p: Dictionary) -> Dictionary:
 		if movie != null:
 			Movie.end(saved_movie)
 		return Protocol.err(Protocol.INTERNAL, "Could not bind the native game launch.")
+	# headless: true/false overrides the project's Main Run Args for this launch only; the editor
+	# reads them while starting the process, and the setting is restored before anything can save it.
+	var saved_args: Variant = null
+	if headless != null:
+		saved_args = ProjectSettings.get_setting(RUN_ARGS_SETTING, "")
+		ProjectSettings.set_setting(RUN_ARGS_SETTING, run_args_with_headless(String(saved_args), headless))
+		# The editor caches project settings and refreshes them on settings_changed, sent at frame end.
+		await tree.process_frame
+		await tree.process_frame
 	match scene:
 		"main", "":
 			EditorInterface.play_main_scene()
@@ -220,6 +234,8 @@ func _run_owned(p: Dictionary) -> Dictionary:
 			EditorInterface.play_current_scene()
 		_:
 			EditorInterface.play_custom_scene(target)
+	if headless != null:
+		ProjectSettings.set_setting(RUN_ARGS_SETTING, saved_args)
 	if had_nonce:
 		OS.set_environment(RUN_NONCE_ENV, previous_nonce)
 	else:
@@ -246,10 +262,23 @@ func _run_owned(p: Dictionary) -> Dictionary:
 			out["movie"] = movie_info
 		return Protocol.ok(out)
 	if not EditorInterface.is_playing_scene():
-		return Protocol.err(Protocol.GAME_NOT_RUNNING, "The game exited before the MCP runtime connected.",
-			"Check logs_read(source='editor') and the editor Output panel for errors.")
+		var hint := "Check logs_read(source='editor') and the editor Output panel for errors."
+		if DisplayServer.get_name() == "headless" and headless == null and not "--headless" in String(ProjectSettings.get_setting(RUN_ARGS_SETTING, "")).split(" "):
+			hint += " The editor runs headless but the game was started with a window; without a display, run it with headless: true."
+		return Protocol.err(Protocol.GAME_NOT_RUNNING, "The game exited before the MCP runtime connected.", hint)
 	return Protocol.err(Protocol.TIMEOUT, "The game started but the MCP runtime did not connect within %d ms." % timeout_ms,
 		"Make sure the MCPLoopRuntime autoload is enabled (Project Settings > Globals > Autoload), or re-enable the plugin.")
+
+
+const RUN_ARGS_SETTING := "editor/run/main_run_args"
+
+
+## Main Run Args with --headless added (headless) or removed (window).
+static func run_args_with_headless(args: String, headless: bool) -> String:
+	var parts: Array = Array(args.split(" ", false)).filter(func(a: String) -> bool: return a != "--headless")
+	if headless:
+		parts.push_front("--headless")
+	return " ".join(parts)
 
 
 func _stop_owned(p: Dictionary) -> Dictionary:
@@ -273,7 +302,11 @@ func _stop_owned(p: Dictionary) -> Dictionary:
 	if EditorInterface.is_playing_scene() and dbg.current_generation() != owner_generation:
 		return Protocol.err(Protocol.BUSY, "The game changed while stopping; its successor was not stopped.")
 	stopped = not EditorInterface.is_playing_scene()
-	return Protocol.ok({"stopped": stopped, "was_running": true, "graceful": graceful, "game": dbg.status()})
+	var out := {"stopped": stopped, "was_running": true, "game": dbg.status()}
+	if bool(p.get("graceful", false)):
+		# Only meaningful when asked for: did the game quit by itself instead of being killed?
+		out["graceful"] = graceful
+	return Protocol.ok(out)
 
 
 ## editor_quit: stops the game, saves the open scenes unless save=false, answers, then quits the editor.
@@ -287,6 +320,9 @@ func _quit_owned(p: Dictionary) -> Dictionary:
 	if was_playing:
 		EditorInterface.stop_playing_scene()
 		await _wait_until(func() -> bool: return not EditorInterface.is_playing_scene(), 5000)
+	# Scenes with unsaved changes; save_all_scenes writes only these. Reported either way so an
+	# agent sees which open scenes (possibly not its own) were written or lost.
+	var unsaved: Array = Array(EditorInterface.get_unsaved_scenes())
 	if save:
 		var reason: String = ctx.native_save_reason()
 		if reason != "":
@@ -294,7 +330,9 @@ func _quit_owned(p: Dictionary) -> Dictionary:
 		EditorInterface.save_all_scenes()
 	# Quit only after the reply has gone out (the bridge sends it on the next poll).
 	tree.create_timer(0.5, true).timeout.connect(func() -> void: tree.quit())
-	return Protocol.ok({"quitting": true, "saved": save, "stopped_game": was_playing})
+	var out := {"quitting": true, "saved": save, "stopped_game": was_playing}
+	out["saved_scenes" if save else "discarded_scenes"] = unsaved
+	return Protocol.ok(out)
 
 
 func _slack(ms: int) -> int:

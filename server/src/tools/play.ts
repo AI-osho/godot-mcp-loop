@@ -25,11 +25,15 @@ export const PLAY_TOOLS: ForwardToolDef[] = [
     title: "Run game",
     description:
       "Launch the game from the editor and wait until the MCP runtime inside it is connected. " +
-      "Script errors in the game are logged and auto-continued unless pause_on_error=true.",
+      "Script errors in the game are logged and auto-continued unless pause_on_error=true. " +
+      "The game gets a window unless the project's Main Run Args contain --headless — also when the editor itself runs " +
+      "headless; headless: true/false overrides that for this launch only (project.godot is not changed). The result's " +
+      "display tells which one ran (\"headless\" has no frames: no screenshot or movie).",
     input: {
       scene: z.string().optional().describe("'main' (default), 'current' (the edited scene), or a res:// scene path."),
       restart: z.boolean().optional().describe("Stop a running game first instead of failing."),
       pause_on_error: z.boolean().optional().describe("Leave the game paused in the debugger on script errors (default false)."),
+      headless: z.boolean().optional().describe("true: run without a window (no display needed, e.g. CI); false: with a window even if Main Run Args say --headless. Default: as the project says."),
       timeout_ms: z.number().int().min(1000).max(120_000).optional().describe("How long to wait for the game to connect (default 20000)."),
     },
     timeoutFor: (a) => Number(a.timeout_ms ?? 20_000) + GRACE_MS,
@@ -38,7 +42,7 @@ export const PLAY_TOOLS: ForwardToolDef[] = [
     name: "game_stop",
     method: "game.stop",
     title: "Stop game",
-    description: "Stop the running game. Its logs stay readable with logs_read(source='game').",
+    description: "Stop the running game (the editor ends its process). Its logs stay readable with logs_read(source='game').",
     input: {},
   },
   {
@@ -99,10 +103,14 @@ export const PLAY_TOOLS: ForwardToolDef[] = [
     method: "game.in_view",
     title: "Is a node on screen",
     description:
-      "Check whether a Node3D is inside the camera's view (not behind it, projected inside the viewport) and where it lands on screen — the 3D judgement that otherwise needs a screenshot.",
+      "Check whether a node is on screen and where it lands, without a screenshot. 3D: a Node3D inside the camera's view " +
+      "(not behind it, projected inside the viewport). 2D/UI (any Node2D or Control): where its origin lands with the " +
+      "current Camera2D, or its CanvasLayer for HUDs, plus visible (is_visible_in_tree). Positions are in the project " +
+      "window's pixels, also in a headless game (there, camera limits/drag margins and right/bottom-anchored Controls " +
+      "use the 64x64 stand-in window).",
     input: {
-      node: z.string().optional().describe(`${GAME_NODE} Default: the running scene root (must be a Node3D).`),
-      camera: z.string().optional().describe("Camera3D to use; default the active 3D camera."),
+      node: z.string().optional().describe(`${GAME_NODE} Default: the running scene root.`),
+      camera: z.string().optional().describe("Camera3D to use; default the active one. In 2D only the current Camera2D counts."),
     },
     readOnly: true,
   },
@@ -128,10 +136,13 @@ export const PLAY_TOOLS: ForwardToolDef[] = [
   {
     name: "game_contacts",
     method: "game.contacts",
-    title: "Contact points of a rigid body",
+    title: "What a body touches",
     description:
-      "List a RigidBody3D's contact points, normals and the bodies they touch (contact_monitor must be on), so grounding can be read instead of inferred from a picture.",
-    input: { node: z.string().describe(`${GAME_NODE} A RigidBody3D.`) },
+      "Read what a physics node touches instead of inferring it from a picture. RigidBody2D/3D: contact points, normals " +
+      "and the bodies touched (contact_monitor on, max_contacts_reported > 0). CharacterBody2D/3D: on_floor/on_wall/" +
+      "on_ceiling, floor/wall normals, velocity and the collisions of its last move_and_slide() (a TileMapLayer hit names " +
+      "the tile cell). Area2D/3D: overlapping bodies and areas (monitoring on).",
+    input: { node: z.string().describe(`${GAME_NODE} A RigidBody, CharacterBody or Area (2D or 3D).`) },
     readOnly: true,
   },
   {

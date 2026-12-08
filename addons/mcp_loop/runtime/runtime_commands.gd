@@ -963,8 +963,10 @@ func _in_view(p: Dictionary) -> Dictionary:
 	var target := _resolve(target_path)
 	if target == null:
 		return _not_found(target_path)
+	if target is CanvasItem:
+		return _in_view_2d(target as CanvasItem, target_path, String(p.get("camera", "")))
 	if not (target is Node3D):
-		return Protocol.err(Protocol.INVALID_PARAMS, "%s is not a Node3D, so it has no position in 3D." % target_path)
+		return Protocol.err(Protocol.INVALID_PARAMS, "%s is neither a Node3D nor a 2D/UI node (CanvasItem), so it has no screen position." % target_path)
 	var camera: Camera3D = null
 	var camera_path := String(p.get("camera", ""))
 	if camera_path != "":
@@ -992,6 +994,39 @@ func _in_view(p: Dictionary) -> Dictionary:
 		"node": target_path, "camera": str(camera.get_path()), "in_view": on_screen, "behind": behind,
 		"screen": [screen.x, screen.y], "viewport": [size.x, size.y],
 	})
+
+
+## 2D/UI: where a CanvasItem's origin lands on screen with the current Camera2D and its CanvasLayer.
+func _in_view_2d(item: CanvasItem, target_path: String, camera_path: String) -> Dictionary:
+	var viewport := item.get_viewport()
+	var camera := viewport.get_camera_2d()
+	if camera_path != "":
+		var found := _resolve(camera_path)
+		if found == null:
+			return _not_found(camera_path)
+		if not (found is Camera2D):
+			return Protocol.err(Protocol.INVALID_PARAMS, "%s is not a Camera2D." % camera_path)
+		if found != camera:
+			return Protocol.err(Protocol.INVALID_PARAMS, "%s is not the current Camera2D, so it does not decide what is on screen." % camera_path,
+				"Omit 'camera' to use the current one, or make it current first (game_call make_current).")
+	var size := _viewport_size()
+	var screen := item.get_global_transform_with_canvas().origin
+	# A headless game lays out a 64x64 stand-in window: a centred camera puts its centre at 32,32.
+	# Shift to the project window's centre so the result is what a player would see.
+	var actual := viewport.get_visible_rect().size
+	var layer := item.get_canvas_layer_node()
+	var follows_camera := layer == null or layer.follow_viewport_enabled
+	if camera != null and follows_camera and camera.anchor_mode == Camera2D.ANCHOR_MODE_DRAG_CENTER and viewport == _tree.root:
+		screen += (size - actual) / 2.0
+	var on_screen := screen.x >= 0.0 and screen.y >= 0.0 and screen.x <= size.x and screen.y <= size.y
+	var out := {
+		"node": target_path, "dimension": 2, "in_view": on_screen, "visible": item.is_visible_in_tree(),
+		"screen": _rounded([screen.x, screen.y]), "viewport": [size.x, size.y],
+		"camera": str(camera.get_path()) if camera != null and follows_camera else null,
+	}
+	if layer != null:
+		out["canvas_layer"] = str(layer.get_path())
+	return Protocol.ok(out)
 
 
 ## Casts a ray between two world-space points. A child RayCast3D rotates with its
@@ -1102,14 +1137,22 @@ func _ray_2d(p: Dictionary) -> Dictionary:
 
 
 ## Contact points of a RigidBody3D with contact_monitor on, so grounding can be
-## read instead of guessed from a screenshot.
+## read instead of guessed from a screenshot. Also RigidBody2D, CharacterBody2D/3D
+## (floor/wall/ceiling and the last move_and_slide collisions) and Area2D/3D (overlaps).
 func _contacts(p: Dictionary) -> Dictionary:
 	var path := String(p.get("node", ""))
 	var node := _resolve(path)
 	if node == null:
 		return _not_found(path)
+	if node is CharacterBody2D or node is CharacterBody3D:
+		return _character_contacts(node, path)
+	if node is Area2D or node is Area3D:
+		return _area_overlaps(node, path)
+	if node is RigidBody2D:
+		return _rigid_contacts_2d(node as RigidBody2D, path)
 	if not (node is RigidBody3D):
-		return Protocol.err(Protocol.INVALID_PARAMS, "%s is not a RigidBody3D." % path)
+		return Protocol.err(Protocol.INVALID_PARAMS, "%s is a %s; game_contacts reads RigidBody2D/3D, CharacterBody2D/3D and Area2D/3D." % [path, node.get_class()],
+			"For a static wall or floor, cast game_ray at it instead.")
 	var body := node as RigidBody3D
 	if not body.contact_monitor:
 		return Protocol.err(Protocol.INVALID_PARAMS, "%s has contact_monitor off, so it records no contacts." % path,
@@ -1130,6 +1173,71 @@ func _contacts(p: Dictionary) -> Dictionary:
 			entry["collider"] = str(other.get_path())
 		list.append(entry)
 	return Protocol.ok({"node": path, "contacts": list, "max_contacts_reported": body.max_contacts_reported})
+
+
+func _rigid_contacts_2d(body: RigidBody2D, path: String) -> Dictionary:
+	if not body.contact_monitor:
+		return Protocol.err(Protocol.INVALID_PARAMS, "%s has contact_monitor off, so it records no contacts." % path,
+			"Set contact_monitor = true and max_contacts_reported > 0 on the body.")
+	var state := PhysicsServer2D.body_get_direct_state(body.get_rid())
+	if state == null:
+		return Protocol.err(Protocol.INTERNAL, "The physics state of %s is not available right now." % path,
+			"Call again while the game is running.")
+	var list: Array = []
+	for i in state.get_contact_count():
+		# 2D contact positions are global.
+		var point: Vector2 = state.get_contact_local_position(i)
+		var normal: Vector2 = state.get_contact_local_normal(i)
+		var entry := {"position": _rounded([point.x, point.y]), "normal": _rounded([normal.x, normal.y])}
+		var other: Variant = state.get_contact_collider_object(i)
+		if other is Node:
+			entry["collider"] = str(other.get_path())
+		list.append(entry)
+	return Protocol.ok({"node": path, "dimension": 2, "contacts": list, "max_contacts_reported": body.max_contacts_reported})
+
+
+## Floor/wall/ceiling state and the collisions of the body's last move_and_slide().
+func _character_contacts(body: Variant, path: String) -> Dictionary:
+	var is_2d := body is CharacterBody2D
+	var out := {
+		"node": path, "dimension": 2 if is_2d else 3,
+		"on_floor": body.is_on_floor(), "on_wall": body.is_on_wall(), "on_ceiling": body.is_on_ceiling(),
+		"velocity": _vec(body.velocity),
+	}
+	if body.is_on_floor():
+		out["floor_normal"] = _vec(body.get_floor_normal())
+	if body.is_on_wall():
+		out["wall_normal"] = _vec(body.get_wall_normal())
+	var collisions: Array = []
+	for i in body.get_slide_collision_count():
+		var c: Variant = body.get_slide_collision(i)
+		var entry := {"position": _vec(c.get_position()), "normal": _vec(c.get_normal())}
+		var other: Variant = c.get_collider()
+		if other is Node:
+			entry["collider"] = str(other.get_path())
+			entry["collider_type"] = other.get_class()
+		if other is TileMapLayer:
+			var layer := other as TileMapLayer
+			var cell := layer.local_to_map(layer.to_local(c.get_position() - c.get_normal() * 0.01))
+			if layer.get_cell_source_id(cell) != -1:
+				entry["cell"] = [cell.x, cell.y]
+		collisions.append(entry)
+	out["collisions"] = collisions
+	return Protocol.ok(out)
+
+
+func _area_overlaps(area: Variant, path: String) -> Dictionary:
+	if not area.monitoring:
+		return Protocol.err(Protocol.INVALID_PARAMS, "%s has monitoring off, so it detects nothing." % path, "Set monitoring = true on the area.")
+	var bodies: Array = area.get_overlapping_bodies().map(func(n: Node) -> String: return str(n.get_path()))
+	var areas: Array = area.get_overlapping_areas().map(func(n: Node) -> String: return str(n.get_path()))
+	return Protocol.ok({"node": path, "dimension": 2 if area is Area2D else 3, "bodies": bodies, "areas": areas})
+
+
+func _vec(v: Variant) -> Array:
+	if v is Vector2:
+		return _rounded([v.x, v.y])
+	return _rounded([v.x, v.y, v.z])
 
 
 func _viewport_size() -> Vector2:
